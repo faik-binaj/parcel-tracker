@@ -1,0 +1,36 @@
+{
+  "name": "api",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/api",
+  "tags": ["type:app", "lang:go"],
+  "targets": {
+    "preflight": {
+      "executor": "nx:run-commands",
+      "options": { "command": "bash tools/preflight.sh" }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "outputs": ["{workspaceRoot}/dist/apps/api"],
+      "options": {
+        "command": "go build -o ../../dist/apps/api/server ./cmd/server",
+        "cwd": "apps/api"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "go run ./cmd/server", "cwd": "apps/api" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": { "command": "go test ./...", "cwd": "apps/api" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": { "command": "golangci-lint run ./...", "cwd": "apps/api" }
+    }
+  }
+}
