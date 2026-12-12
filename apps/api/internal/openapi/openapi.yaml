@@ -1,0 +1,118 @@
+openapi: 3.1.0
+
+info:
+  title: Parcel Tracker API
+  version: 1.0.0
+  description: >
+    Backend for the Parcel Tracker take-home. The spec is maintained incrementally
+    alongside the commit history: it currently documents authentication and health.
+    Shipment endpoints and the carrier webhook are added in later commits.
+
+servers:
+  - url: http://localhost:8080
+    description: Local server
+
+tags:
+  - name: System
+    description: Health and operational endpoints.
+  - name: Auth
+    description: "API-key authentication. Each shop sends its key as `Authorization: Bearer <key>`."
+
+# Applied to every operation unless overridden (e.g. the public health probe).
+security:
+  - bearerAuth: []
+
+paths:
+  /healthz:
+    get:
+      tags: [System]
+      summary: Liveness / health probe
+      description: Reports service availability, environment and version. No authentication required.
+      security: []
+      responses:
+        '200':
+          description: Service is available.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example:
+                status: available
+                environment: development
+                version: 1.0.0
+
+  /api/me:
+    get:
+      tags: [Auth]
+      summary: Return the authenticated shop (whoami)
+      description: >
+        Validates the API key and resolves the shop it belongs to. The frontend calls
+        this to confirm a key (200 vs 401) and to display which shop is signed in.
+      responses:
+        '200':
+          description: The authenticated user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserEnvelope' }
+              example:
+                user:
+                  id: 3f2a91c4-0b3e-4a1f-9c2d-8b7e6f5a4d3c
+                  name: shop-a
+                  created_at: 2026-12-12T10:00:00Z
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Seeded development keys: `key_shop_a_dev` (shop-a), `key_shop_b_dev` (shop-b).
+        Keys are stored only as SHA-256 hashes server-side.
+
+  schemas:
+    Health:
+      type: object
+      required: [status, environment, version]
+      properties:
+        status: { type: string, example: available }
+        environment: { type: string, example: development }
+        version: { type: string, example: 1.0.0 }
+
+    User:
+      type: object
+      required: [id, name, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name:
+          type: string
+          description: The shop handle, e.g. `shop-a`.
+          example: shop-a
+        created_at: { type: string, format: date-time }
+
+    UserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+
+    Error:
+      type: object
+      required: [error]
+      description: Every error response is a JSON object with a single `error` key.
+      properties:
+        error:
+          description: A human-readable message, or a field→message map for validation errors.
+          oneOf:
+            - type: string
+            - type: object
+              additionalProperties: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid authentication credentials.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: invalid or missing authentication credentials
