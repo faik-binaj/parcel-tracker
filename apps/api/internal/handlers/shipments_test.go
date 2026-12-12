@@ -135,7 +135,7 @@ func TestCreateShipment_ValidationErrors(t *testing.T) {
 		{"missing weight", `{"recipient_name":"Lena","address":"Somewhere 1"}`, "weight_kg", "must be greater than zero"},
 		{"zero weight", `{"recipient_name":"Lena","address":"Somewhere 1","weight_kg":0}`, "weight_kg", "must be greater than zero"},
 		{"negative weight", `{"recipient_name":"Lena","address":"Somewhere 1","weight_kg":-2}`, "weight_kg", "must be greater than zero"},
-		{"weight over the limit", `{"recipient_name":"Lena","address":"Somewhere 1","weight_kg":1000.5}`, "weight_kg", "must not exceed 1000 kg"},
+		{"weight over the limit", `{"recipient_name":"Lena","address":"Somewhere 1","weight_kg":30.5}`, "weight_kg", "must not exceed 30 kg"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -20,5 +20,35 @@ func (h *Handlers) Routes() http.Handler {
 	mux.HandleFunc("POST /webhooks/carrier", h.ReceiveCarrierEvent)
 
 	// recover → log → authenticate → routes
-	return h.middleware.RecoverPanic(h.middleware.LogRequest(h.middleware.Authenticate(mux)))
+	return h.middleware.RecoverPanic(h.middleware.LogRequest(h.middleware.Authenticate(h.jsonErrors(mux))))
 }
+
+// jsonErrors replaces the mux's plain-text 404 and 405 with the JSON shape every other error has.
+func (h *Handlers) jsonErrors(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, pattern := mux.Handler(r); pattern != "" {
+			mux.ServeHTTP(w, r)
+			return
+		}
+
+		// The mux still decides between 404 and 405, and which methods to allow; only its body is dropped.
+		probe := &statusRecorder{header: http.Header{}}
+		mux.ServeHTTP(probe, r)
+		if probe.status == http.StatusMethodNotAllowed {
+			w.Header().Set("Allow", probe.header.Get("Allow"))
+			h.response.MethodNotAllowed(w, r)
+			return
+		}
+		h.response.NotFound(w, r)
+	})
+}
+
+// statusRecorder keeps the status and headers of a response and throws the body away.
+type statusRecorder struct {
+	header http.Header
+	status int
+}
+
+func (s *statusRecorder) Header() http.Header         { return s.header }
+func (s *statusRecorder) WriteHeader(status int)      { s.status = status }
+func (s *statusRecorder) Write(b []byte) (int, error) { return len(b), nil }

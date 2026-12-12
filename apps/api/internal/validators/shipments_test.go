@@ -39,13 +39,13 @@ func TestValidateShipment_Boundaries(t *testing.T) {
 		{"address over the limit", func(s *repositories.Shipment) { s.Address = strings.Repeat("a", 501) }, "address", "must not exceed 500 bytes"},
 		{"empty address", func(s *repositories.Shipment) { s.Address = "" }, "address", "must be provided"},
 
-		{"lightest storable weight", func(s *repositories.Shipment) { s.WeightKg = 0.001 }, "", ""},
+		{"lightest allowed weight", func(s *repositories.Shipment) { s.WeightKg = 0.01 }, "", ""},
 		// numeric(7,3) would round this to 0 and trip the database check.
-		{"lighter than a gram", func(s *repositories.Shipment) { s.WeightKg = 0.0004 }, "weight_kg", "must be at least 0.001 kg"},
+		{"under the minimum weight", func(s *repositories.Shipment) { s.WeightKg = 0.009 }, "weight_kg", "must be at least 0.01 kg"},
 		{"zero weight", func(s *repositories.Shipment) { s.WeightKg = 0 }, "weight_kg", "must be greater than zero"},
 		{"negative weight", func(s *repositories.Shipment) { s.WeightKg = -1 }, "weight_kg", "must be greater than zero"},
-		{"heaviest allowed weight", func(s *repositories.Shipment) { s.WeightKg = 1000 }, "", ""},
-		{"over the weight limit", func(s *repositories.Shipment) { s.WeightKg = 1000.001 }, "weight_kg", "must not exceed 1000 kg"},
+		{"heaviest allowed weight", func(s *repositories.Shipment) { s.WeightKg = 30 }, "", ""},
+		{"over the weight limit", func(s *repositories.Shipment) { s.WeightKg = 30.01 }, "weight_kg", "must not exceed 30 kg"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

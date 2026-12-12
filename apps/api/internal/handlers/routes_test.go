@@ -144,3 +144,44 @@ func TestDocs(t *testing.T) {
 		assert.Contains(t, rec.Body.String(), "url: '/openapi.yaml'")
 	})
 }
+
+// Clients parse every error the same way, so the two answers the router itself gives must be JSON too.
+func TestRoutes_UnknownRouteAndWrongMethod_AnswerInJSON(t *testing.T) {
+	tests := []struct {
+		name      string
+		method    string
+		target    string
+		auth      string
+		want      int
+		wantError string
+		wantAllow string
+	}{
+		{"unknown route", http.MethodGet, "/nope", "", http.StatusNotFound, "the requested resource could not be found", ""},
+		{"unknown route under /api", http.MethodGet, "/api/parcels", "Bearer " + testsupport.ShopAKey, http.StatusNotFound, "the requested resource could not be found", ""},
+		{"the root", http.MethodGet, "/", "", http.StatusNotFound, "the requested resource could not be found", ""},
+		{"wrong method on a shop route", http.MethodDelete, "/api/shipments", "Bearer " + testsupport.ShopAKey, http.StatusMethodNotAllowed, "the DELETE method is not supported for this resource", "GET, HEAD, POST"},
+		{"wrong method on the webhook", http.MethodGet, "/webhooks/carrier", "", http.StatusMethodNotAllowed, "the GET method is not supported for this resource", "POST"},
+		{"wrong method on the health check", http.MethodPost, "/healthz", "", http.StatusMethodNotAllowed, "the POST method is not supported for this resource", "GET, HEAD"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newTestHandlers()
+
+			rec := do(t, h, tt.method, tt.target, tt.auth)
+
+			require.Equal(t, tt.want, rec.Code)
+			assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+			assert.Equal(t, tt.wantError, testsupport.ErrorMessage(t, rec))
+			assert.Equal(t, tt.wantAllow, rec.Header().Get("Allow"))
+		})
+	}
+}
+
+// The wrapper must not get in the way of routes that do exist.
+func TestRoutes_KnownRoutesAreUntouched(t *testing.T) {
+	h := newTestHandlers()
+
+	assert.Equal(t, http.StatusOK, do(t, h, http.MethodGet, "/healthz", "").Code)
+	assert.Equal(t, http.StatusOK, do(t, h, http.MethodHead, "/healthz", "").Code)
+	assert.Equal(t, http.StatusOK, do(t, h, http.MethodGet, "/api/me", "Bearer "+testsupport.ShopAKey).Code)
+}

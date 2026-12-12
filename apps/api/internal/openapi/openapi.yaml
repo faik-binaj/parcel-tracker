@@ -339,9 +339,9 @@ components:
         address: { type: string, minLength: 1, maxLength: 500 }
         weight_kg:
           type: number
-          minimum: 0.001
-          maximum: 1000
-          description: Weight in kilograms, stored to the gram.
+          minimum: 0.01
+          maximum: 30
+          description: Weight in kilograms, from 0.01 to 30.
 
     Shipment:
       type: object

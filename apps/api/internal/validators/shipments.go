@@ -5,9 +5,9 @@ import "github.com/faikbinaj/parcel-tracker/api/internal/repositories"
 const (
 	maxRecipientNameBytes = 200
 	maxAddressBytes       = 500
-	// The column is numeric(7,3): below a gram rounds to 0 and fails the database check.
-	minWeightKg = 0.001
-	maxWeightKg = 1000
+	// The same limits the create form shows, so the API never accepts what the form refuses.
+	minWeightKg = 0.01
+	maxWeightKg = 30
 )
 
 func ValidateShipment(v *Validator, s *repositories.Shipment) {
@@ -18,8 +18,8 @@ func ValidateShipment(v *Validator, s *repositories.Shipment) {
 	v.Check(len(s.Address) <= maxAddressBytes, "address", "must not exceed 500 bytes")
 
 	v.Check(s.WeightKg > 0, "weight_kg", "must be greater than zero")
-	v.Check(s.WeightKg >= minWeightKg, "weight_kg", "must be at least 0.001 kg")
-	v.Check(s.WeightKg <= maxWeightKg, "weight_kg", "must not exceed 1000 kg")
+	v.Check(s.WeightKg >= minWeightKg, "weight_kg", "must be at least 0.01 kg")
+	v.Check(s.WeightKg <= maxWeightKg, "weight_kg", "must not exceed 30 kg")
 }
 
 const (

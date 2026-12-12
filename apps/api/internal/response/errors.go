@@ -1,6 +1,9 @@
 package response
 
-import "net/http"
+import (
+	"fmt"
+	"net/http"
+)
 
 func (w Writer) logError(r *http.Request, err error) {
 	w.Logger.Error(err.Error(),
@@ -26,6 +29,10 @@ func (w Writer) ServerError(rw http.ResponseWriter, r *http.Request, err error) 
 // NotFound is also the answer for another shop's resource, so its existence is never revealed.
 func (w Writer) NotFound(rw http.ResponseWriter, r *http.Request) {
 	w.Error(rw, r, http.StatusNotFound, "the requested resource could not be found")
+}
+
+func (w Writer) MethodNotAllowed(rw http.ResponseWriter, r *http.Request) {
+	w.Error(rw, r, http.StatusMethodNotAllowed, fmt.Sprintf("the %s method is not supported for this resource", r.Method))
 }
 
 // BadRequest is for a body that could not be read at all; field problems use FailedValidation.
