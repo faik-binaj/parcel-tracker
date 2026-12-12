@@ -16,13 +16,20 @@ type UserStore interface {
 	GetForAPIKey(ctx context.Context, key string) (*User, error)
 }
 
+// ShipmentStore is an interface so handler tests can use an in-memory fake.
+type ShipmentStore interface {
+	Insert(ctx context.Context, userID string, s *Shipment) error
+}
+
 // Repositories is the single DB access point, built once in main and injected.
 type Repositories struct {
-	Users UserStore
+	Users     UserStore
+	Shipments ShipmentStore
 }
 
 func New(db *pgxpool.Pool) Repositories {
 	return Repositories{
-		Users: UserRepository{DB: db},
+		Users:     UserRepository{DB: db},
+		Shipments: ShipmentRepository{DB: db},
 	}
 }

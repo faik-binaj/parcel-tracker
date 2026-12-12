@@ -5,8 +5,8 @@ info:
   version: 1.0.0
   description: >
     Backend for the Parcel Tracker take-home. The spec is maintained incrementally
-    alongside the commit history: it currently documents authentication and health.
-    Shipment endpoints and the carrier webhook are added in later commits.
+    alongside the commit history: it currently documents authentication, health and
+    creating a shipment. Listing, detail and the carrier webhook are added in later commits.
 
 servers:
   - url: http://localhost:8080
@@ -17,6 +17,8 @@ tags:
     description: Health and operational endpoints.
   - name: Auth
     description: "API-key authentication. Each shop sends its key as `Authorization: Bearer <key>`."
+  - name: Shipments
+    description: Shipments belong to the shop whose key made the request.
 
 # Applied to every operation unless overridden (e.g. the public health probe).
 security:
@@ -61,6 +63,61 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/shipments:
+    post:
+      tags: [Shipments]
+      summary: Create a shipment
+      description: >
+        Creates a shipment owned by the authenticated shop. The tracking number, status
+        and owner are set by the server; sending any of them is rejected as an unknown key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateShipmentRequest' }
+            example:
+              recipient_name: Lena Hoffmann
+              address: Leopoldstraße 42, 80802 München, Germany
+              weight_kg: 2.4
+      responses:
+        '201':
+          description: The created shipment, with status `CREATED`.
+          headers:
+            Location:
+              description: URL of the new shipment.
+              schema: { type: string, example: /api/shipments/8b1f6c2e-5a4d-4c3b-9e2f-1a0b9c8d7e6f }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentEnvelope' }
+              example:
+                shipment:
+                  id: 8b1f6c2e-5a4d-4c3b-9e2f-1a0b9c8d7e6f
+                  tracking_number: PT-100234
+                  recipient_name: Lena Hoffmann
+                  address: Leopoldstraße 42, 80802 München, Germany
+                  weight_kg: 2.4
+                  status: CREATED
+                  status_occurred_at: 2026-12-12T10:00:00Z
+                  created_at: 2026-12-12T10:00:00Z
+        '400':
+          description: The body is not a single well-formed JSON object, has a wrong type, or has an unknown key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: body contains unknown key "status"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: One or more fields failed validation; `error` maps each field to its message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error:
+                  recipient_name: must be provided
+                  weight_kg: must be greater than zero
+
 components:
   securitySchemes:
     bearerAuth:
@@ -95,6 +152,45 @@ components:
       required: [user]
       properties:
         user: { $ref: '#/components/schemas/User' }
+
+    ShipmentStatus:
+      type: string
+      enum: [CREATED, PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, EXCEPTION]
+
+    CreateShipmentRequest:
+      type: object
+      additionalProperties: false
+      required: [recipient_name, address, weight_kg]
+      properties:
+        recipient_name: { type: string, minLength: 1, maxLength: 200 }
+        address: { type: string, minLength: 1, maxLength: 500 }
+        weight_kg:
+          type: number
+          minimum: 0.001
+          maximum: 1000
+          description: Weight in kilograms, stored to the gram.
+
+    Shipment:
+      type: object
+      required: [id, tracking_number, recipient_name, address, weight_kg, status, status_occurred_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        tracking_number: { type: string, example: PT-100234 }
+        recipient_name: { type: string }
+        address: { type: string }
+        weight_kg: { type: number }
+        status: { $ref: '#/components/schemas/ShipmentStatus' }
+        status_occurred_at:
+          type: string
+          format: date-time
+          description: When the current status happened.
+        created_at: { type: string, format: date-time }
+
+    ShipmentEnvelope:
+      type: object
+      required: [shipment]
+      properties:
+        shipment: { $ref: '#/components/schemas/Shipment' }
 
     Error:
       type: object

@@ -4,10 +4,12 @@ package testsupport
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/faikbinaj/parcel-tracker/api/internal/repositories"
 	"github.com/stretchr/testify/require"
@@ -68,4 +70,30 @@ func ErrorMessage(t *testing.T, rec *httptest.ResponseRecorder) string {
 	msg, ok := DecodeJSON(t, rec)["error"].(string)
 	require.True(t, ok, "error response must have a string \"error\" field, got %s", rec.Body.String())
 	return msg
+}
+
+// InsertedShipment keeps the owner of each insert so tests can check user separation.
+type InsertedShipment struct {
+	UserID   string
+	Shipment repositories.Shipment
+}
+
+// FakeShipments fills in the generated fields like the database does; Err simulates an outage.
+type FakeShipments struct {
+	Inserted []InsertedShipment
+	Err      error
+}
+
+func (f *FakeShipments) Insert(_ context.Context, userID string, s *repositories.Shipment) error {
+	if f.Err != nil {
+		return f.Err
+	}
+	n := len(f.Inserted)
+	s.ID = fmt.Sprintf("00000000-0000-0000-0000-%012d", n+1)
+	s.TrackingNumber = fmt.Sprintf("PT-%06d", 100000+n)
+	s.Status = repositories.StatusCreated
+	s.CreatedAt = time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
+	s.StatusOccurredAt = s.CreatedAt
+	f.Inserted = append(f.Inserted, InsertedShipment{UserID: userID, Shipment: *s})
+	return nil
 }

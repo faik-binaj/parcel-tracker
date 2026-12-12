@@ -23,6 +23,16 @@ func (w Writer) ServerError(rw http.ResponseWriter, r *http.Request, err error) 
 	w.Error(rw, r, http.StatusInternalServerError, "the server encountered a problem and could not process your request")
 }
 
+// BadRequest is for a body that could not be read at all; field problems use FailedValidation.
+func (w Writer) BadRequest(rw http.ResponseWriter, r *http.Request, err error) {
+	w.Error(rw, r, http.StatusBadRequest, err.Error())
+}
+
+// FailedValidation sends a field→message map so clients can flag each input.
+func (w Writer) FailedValidation(rw http.ResponseWriter, r *http.Request, errors map[string]string) {
+	w.Error(rw, r, http.StatusUnprocessableEntity, errors)
+}
+
 func (w Writer) InvalidCredentials(rw http.ResponseWriter, r *http.Request) {
 	w.Error(rw, r, http.StatusUnauthorized, "invalid or missing authentication credentials")
 }

@@ -1,0 +1,23 @@
+package validators
+
+import "github.com/faikbinaj/parcel-tracker/api/internal/repositories"
+
+const (
+	maxRecipientNameBytes = 200
+	maxAddressBytes       = 500
+	// The column is numeric(7,3): below a gram rounds to 0 and fails the database check.
+	minWeightKg = 0.001
+	maxWeightKg = 1000
+)
+
+func ValidateShipment(v *Validator, s *repositories.Shipment) {
+	v.Check(s.RecipientName != "", "recipient_name", "must be provided")
+	v.Check(len(s.RecipientName) <= maxRecipientNameBytes, "recipient_name", "must not exceed 200 bytes")
+
+	v.Check(s.Address != "", "address", "must be provided")
+	v.Check(len(s.Address) <= maxAddressBytes, "address", "must not exceed 500 bytes")
+
+	v.Check(s.WeightKg > 0, "weight_kg", "must be greater than zero")
+	v.Check(s.WeightKg >= minWeightKg, "weight_kg", "must be at least 0.001 kg")
+	v.Check(s.WeightKg <= maxWeightKg, "weight_kg", "must not exceed 1000 kg")
+}

@@ -47,7 +47,7 @@ func main() {
 	// Dependencies are wired here once and injected, so no package holds globals.
 	repos := repositories.New(db)
 	mw := middleware.New(logger, repos.Users)
-	h := handlers.New(logger, mw, cfg.env, version)
+	h := handlers.New(logger, mw, repos.Shipments, cfg.env, version)
 
 	// wg tracks background goroutines so shutdown can wait for them.
 	var wg sync.WaitGroup

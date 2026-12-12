@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/faikbinaj/parcel-tracker/api/internal/middleware"
+	"github.com/faikbinaj/parcel-tracker/api/internal/repositories"
 	"github.com/faikbinaj/parcel-tracker/api/internal/response"
 )
 
@@ -13,14 +14,16 @@ type Handlers struct {
 	env        string
 	version    string
 	middleware *middleware.Middleware
+	shipments  repositories.ShipmentStore
 	response   response.Writer
 }
 
-func New(logger *slog.Logger, mw *middleware.Middleware, env, version string) *Handlers {
+func New(logger *slog.Logger, mw *middleware.Middleware, shipments repositories.ShipmentStore, env, version string) *Handlers {
 	return &Handlers{
 		env:        env,
 		version:    version,
 		middleware: mw,
+		shipments:  shipments,
 		response:   response.Writer{Logger: logger},
 	}
 }

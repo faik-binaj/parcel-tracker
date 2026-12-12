@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/faikbinaj/parcel-tracker/api/internal/middleware"
@@ -15,15 +16,27 @@ import (
 const testVersion = "9.9.9-test"
 
 func newTestHandlers() *Handlers {
+	h, _ := newTestHandlersWithShipments()
+	return h
+}
+
+// Returns the fake store too, so tests can assert on what was written or make it fail.
+func newTestHandlersWithShipments() (*Handlers, *testsupport.FakeShipments) {
 	logger := testsupport.DiscardLogger()
 	mw := middleware.New(logger, testsupport.NewFakeUsers())
-	return New(logger, mw, "test", testVersion)
+	shipments := &testsupport.FakeShipments{}
+	return New(logger, mw, shipments, "test", testVersion), shipments
 }
 
 // do sends a request through the full middleware chain and returns the recorded response.
 func do(t *testing.T, h *Handlers, method, target, authorization string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(method, target, nil)
+	return doBody(t, h, method, target, authorization, "")
+}
+
+func doBody(t *testing.T, h *Handlers, method, target, authorization, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	if authorization != "" {
 		req.Header.Set("Authorization", authorization)
 	}
@@ -108,6 +121,7 @@ func TestDocs(t *testing.T) {
 		// Guards against the spec drifting from the routes that actually exist.
 		assert.Contains(t, rec.Body.String(), "/api/me:")
 		assert.Contains(t, rec.Body.String(), "/healthz:")
+		assert.Contains(t, rec.Body.String(), "/api/shipments:")
 	})
 
 	t.Run("serves Swagger UI pointed at the local spec", func(t *testing.T) {
