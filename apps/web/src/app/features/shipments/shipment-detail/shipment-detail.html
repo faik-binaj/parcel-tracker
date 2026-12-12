@@ -1,8 +1,17 @@
 <main class="page">
-  <a routerLink="/shipments" class="back">
-    <lucide-icon name="arrow-left" [size]="14"></lucide-icon>
-    Shipments
-  </a>
+  <div class="topline">
+    <a routerLink="/shipments" class="back">
+      <lucide-icon name="arrow-left" [size]="14"></lucide-icon>
+      Shipments
+    </a>
+    @if (store.view() === 'loading' || store.view() === 'ready') {
+      <ui-live-indicator
+        [state]="store.live()"
+        [updatedAt]="store.updatedAt()"
+        [now]="now()"
+      />
+    }
+  </div>
 
   @switch (store.view()) {
     @case ('loading') {
@@ -116,21 +125,26 @@
               <dd>
                 {{ shipment.created_at | date: 'dd MMM y, HH:mm' }}
                 <span class="muted">{{
-                  shipment.created_at | relativeTime: now
+                  shipment.created_at | relativeTime: now()
                 }}</span>
               </dd>
               <dt>Last update</dt>
               <dd>
                 {{ shipment.status_occurred_at | date: 'dd MMM y, HH:mm' }}
                 <span class="muted">{{
-                  shipment.status_occurred_at | relativeTime: now
+                  shipment.status_occurred_at | relativeTime: now()
                 }}</span>
               </dd>
             </dl>
           </ui-card>
 
           <ui-card>
-            <app-tracking-history [entries]="history()" [now]="now" />
+            <app-tracking-history
+              [entries]="history()"
+              [now]="now()"
+              [newKeys]="store.newEventIds()"
+              live
+            />
           </ui-card>
         </div>
       }

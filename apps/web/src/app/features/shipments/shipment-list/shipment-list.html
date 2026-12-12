@@ -1,7 +1,16 @@
 <main class="page">
   <header class="heading">
-    <h1>Shipments</h1>
-    <p>Every parcel for {{ auth.shopLabel() }}, newest first.</p>
+    <div>
+      <h1>Shipments</h1>
+      <p>Every parcel for {{ auth.shopLabel() }}, newest first.</p>
+    </div>
+    @if (store.view() !== 'error') {
+    <ui-live-indicator
+      [state]="store.live()"
+      [updatedAt]="store.updatedAt()"
+      [now]="now()"
+    />
+    }
   </header>
 
   @if (store.view() !== 'empty') {
@@ -56,7 +65,11 @@
       </ui-button>
     </ui-empty-state>
     } @default {
-    <app-shipments-table [shipments]="store.shipments()" />
+    <app-shipments-table
+      [shipments]="store.shipments()"
+      [changedIds]="store.changedIds()"
+      [now]="now()"
+    />
     <ui-pagination
       [page]="store.page()"
       [pageSize]="pageSize"

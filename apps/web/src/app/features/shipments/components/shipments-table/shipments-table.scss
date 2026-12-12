@@ -16,7 +16,7 @@ th:nth-child(1) {
   width: 15%;
 }
 th:nth-child(2) {
-  width: 31%;
+  width: 27%;
 }
 th:nth-child(3) {
   width: 18%;
@@ -24,8 +24,9 @@ th:nth-child(3) {
 th:nth-child(4) {
   width: 13%;
 }
+// Wide enough for "Just now · status changed" on one line.
 th:nth-child(5) {
-  width: 13%;
+  width: 17%;
 }
 th:nth-child(6) {
   width: 10%;
@@ -62,6 +63,18 @@ tbody tr {
 
 tbody tr:not(.placeholder):hover {
   background: #fafafb;
+}
+
+/* A row whose status just changed: tinted, with a bar on the left so it is not colour alone. */
+tbody tr.changed,
+tbody tr.changed:hover {
+  background: var(--color-info-bg);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.change {
+  font-weight: 600;
+  color: var(--color-primary);
 }
 
 .tracking {

@@ -13,6 +13,7 @@ import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth';
 import { detail, event, provideTestIcons } from '../../../testing/shipments';
 import { ShipmentDetail } from './shipment-detail';
+import { ShipmentDetailStore } from './shipment-detail.store';
 
 describe('ShipmentDetail', () => {
   let fixture: ComponentFixture<ShipmentDetail>;
@@ -252,5 +253,73 @@ describe('ShipmentDetail', () => {
     await fixture.whenStable();
 
     expect(text(el.querySelector('h1'))).toBe('PT-999999');
+  });
+  describe('live updates', () => {
+    const indicator = () => text(el.querySelector('ui-live-indicator'));
+    const refresh = () =>
+      fixture.debugElement.injector.get(ShipmentDetailStore).refresh();
+
+    const delivered = detail({
+      ...lena,
+      status: 'DELIVERED',
+      status_occurred_at: at(9, 15, 30),
+      events: [
+        ...lena.events,
+        event(5, 'DELIVERED', at(9, 15, 30), 'München, DE'),
+      ],
+    });
+
+    it('says it is connecting while the shipment loads', async () => {
+      await fixture.whenStable();
+
+      expect(indicator()).toBe('Connecting to live updates…');
+      request().flush({ shipment: lena });
+    });
+
+    it('says it is live once the shipment is shown', async () => {
+      await open();
+
+      expect(indicator()).toBe('Live · Updated just now');
+    });
+
+    it('shows a new status and marks the new event, without a skeleton in between', async () => {
+      await open();
+
+      refresh();
+      await fixture.whenStable();
+      expect(el.querySelector('.loading')).toBeNull();
+      request().flush({ shipment: delivered });
+      await fixture.whenStable();
+
+      expect(text(el.querySelector('.current app-status-badge'))).toBe(
+        'Delivered',
+      );
+      const fresh = el.querySelectorAll('app-tracking-history li.new');
+      expect(fresh).toHaveLength(1);
+      expect(text(fresh[0])).toContain('Delivered New');
+    });
+
+    it('keeps the shipment and says updates are paused when a refresh fails', async () => {
+      await open();
+
+      refresh();
+      request().error(new ProgressEvent('error'));
+      await fixture.whenStable();
+
+      expect(text(el.querySelector('h1'))).toBe('PT-100234');
+      expect(indicator()).toContain('Live updates paused');
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('has no indicator on the not-found view', async () => {
+      await fixture.whenStable();
+      request().flush(
+        { error: 'the requested resource could not be found' },
+        { status: 404, statusText: 'Not Found' },
+      );
+      await fixture.whenStable();
+
+      expect(el.querySelector('ui-live-indicator')).toBeNull();
+    });
   });
 });

@@ -135,4 +135,15 @@ describe('ShipmentsTable', () => {
     expect(el.querySelectorAll('ui-skeleton').length).toBeGreaterThan(0);
     expect(el.textContent).not.toContain('PT-100001');
   });
+  it('highlights the rows whose status just changed, and says so in words', async () => {
+    fixture.componentRef.setInput('shipments', [shipment(1), shipment(2)]);
+    fixture.componentRef.setInput('changedIds', new Set([shipment(2).id]));
+    await fixture.whenStable();
+
+    const [first, second] = rows();
+    expect(first.classList).not.toContain('changed');
+    expect(first.textContent).not.toContain('status changed');
+    expect(second.classList).toContain('changed');
+    expect(second.textContent).toContain('status changed');
+  });
 });

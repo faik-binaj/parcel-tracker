@@ -93,4 +93,31 @@ describe('TrackingHistory', () => {
       true,
     ]);
   });
+  it('marks no entry as new unless told to', async () => {
+    await render(entries);
+
+    expect(el.querySelector('.badge')).toBeNull();
+  });
+
+  it('puts a "New" badge on the entries that just arrived', async () => {
+    await render(entries);
+    fixture.componentRef.setInput('newKeys', new Set(['e2']));
+    await fixture.whenStable();
+
+    const marked = items().filter((li) => li.classList.contains('new'));
+    expect(marked).toHaveLength(1);
+    expect(text(marked[0].querySelector('.status'))).toBe('Exception New');
+  });
+
+  it('promises automatic updates only when it is live', async () => {
+    await render(entries);
+    expect(el.querySelector('.hint')).toBeNull();
+
+    fixture.componentRef.setInput('live', true);
+    await fixture.whenStable();
+
+    expect(text(el.querySelector('.hint'))).toBe(
+      'New events appear here automatically.',
+    );
+  });
 });

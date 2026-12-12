@@ -5,7 +5,8 @@ import {
   provideHttpClientTesting,
   TestRequest,
 } from '@angular/common/http/testing';
-import { listResponse } from '../../../testing/shipments';
+import { POLL_INTERVAL_MS } from '../../../core/utils/polling';
+import { listResponse, shipment } from '../../../testing/shipments';
 import { LIST_MIN_LOADING_MS, ShipmentListStore } from './shipment-list.store';
 
 describe('ShipmentListStore', () => {
@@ -361,5 +362,218 @@ describe('ShipmentListStore minimum loading time', () => {
 
     jest.advanceTimersByTime(1);
     expect(store.shipments()).toHaveLength(2);
+  });
+});
+
+describe('ShipmentListStore live updates', () => {
+  let store: ShipmentListStore;
+  let httpMock: HttpTestingController;
+
+  function setup(pollMs = 0, minLoadingMs = 0): void {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ShipmentListStore,
+        { provide: LIST_MIN_LOADING_MS, useValue: minLoadingMs },
+        { provide: POLL_INTERVAL_MS, useValue: pollMs },
+      ],
+    });
+    store = TestBed.inject(ShipmentListStore);
+    httpMock = TestBed.inject(HttpTestingController);
+  }
+
+  afterEach(() => httpMock.verify());
+
+  const request = (): TestRequest =>
+    httpMock.expectOne((r) => r.method === 'GET' && r.url === '/api/shipments');
+
+  // Three rows, where the second has the given status.
+  const page = (secondStatus: 'CREATED' | 'PICKED_UP' | 'IN_TRANSIT') => {
+    const response = listResponse(3);
+    response.shipments[1] = shipment(2, { status: secondStatus });
+    return response;
+  };
+
+  function loaded(response = page('CREATED')): void {
+    store.load();
+    request().flush(response);
+  }
+
+  it('is "connecting" until the first answer, then "live"', () => {
+    setup();
+    store.load();
+    expect(store.live()).toBe('connecting');
+
+    request().flush(page('CREATED'));
+
+    expect(store.live()).toBe('live');
+    expect(store.updatedAt()).toBeInstanceOf(Date);
+  });
+
+  it('a refresh repeats the current filters and page without showing "loading"', () => {
+    setup();
+    store.load();
+    request().flush(listResponse(20, 137));
+    store.setStatuses(['IN_TRANSIT']);
+    request().flush(listResponse(20, 60));
+    store.goToPage(2);
+    request().flush(listResponse(20, 60, 2));
+
+    store.refresh();
+
+    expect(store.view()).toBe('ready');
+    const req = request();
+    expect(req.request.params.get('status')).toBe('IN_TRANSIT');
+    expect(req.request.params.get('page')).toBe('2');
+    req.flush(listResponse(20, 61, 2));
+    expect(store.total()).toBe(61);
+  });
+
+  it('marks the rows whose status changed with a refresh', () => {
+    setup();
+    loaded(page('CREATED'));
+    expect(store.changedIds().size).toBe(0);
+
+    store.refresh();
+    request().flush(page('PICKED_UP'));
+
+    expect([...store.changedIds()]).toEqual([shipment(2).id]);
+    expect(store.shipments()[1].status).toBe('PICKED_UP');
+  });
+
+  it('a shipment that newly appears is not a status change', () => {
+    setup();
+    loaded(listResponse(2));
+
+    store.refresh();
+    request().flush(listResponse(3));
+
+    expect(store.changedIds().size).toBe(0);
+    expect(store.shipments()).toHaveLength(3);
+  });
+
+  it('keeps the marks when a later refresh changes nothing', () => {
+    setup();
+    loaded(page('CREATED'));
+    store.refresh();
+    request().flush(page('PICKED_UP'));
+
+    store.refresh();
+    request().flush(page('PICKED_UP'));
+
+    expect(store.changedIds().size).toBe(1);
+  });
+
+  it('a load asked for by the user clears the marks', () => {
+    setup();
+    loaded(page('CREATED'));
+    store.refresh();
+    request().flush(page('PICKED_UP'));
+
+    store.setSearch('PT-1');
+    request().flush(page('PICKED_UP'));
+
+    expect(store.changedIds().size).toBe(0);
+  });
+
+  it('a failed refresh keeps the rows on screen and pauses live updates', () => {
+    setup();
+    loaded(page('PICKED_UP'));
+
+    store.refresh();
+    request().error(new ProgressEvent('error'));
+
+    expect(store.view()).toBe('ready');
+    expect(store.shipments()).toHaveLength(3);
+    expect(store.live()).toBe('paused');
+  });
+
+  it('goes back to "live" when a later refresh succeeds', () => {
+    setup();
+    loaded();
+    store.refresh();
+    request().flush('boom', { status: 500, statusText: 'Server Error' });
+
+    store.refresh();
+    request().flush(page('IN_TRANSIT'));
+
+    expect(store.live()).toBe('live');
+  });
+
+  it('refreshes an empty list too, so a first shipment shows up', () => {
+    setup();
+    loaded(listResponse(0));
+    expect(store.view()).toBe('empty');
+
+    store.refresh();
+    request().flush(listResponse(1));
+
+    expect(store.view()).toBe('ready');
+  });
+
+  it('does not refresh while loading or after an error', () => {
+    setup();
+    store.load();
+    store.refresh();
+    request().flush('boom', { status: 500, statusText: 'Server Error' });
+    expect(store.view()).toBe('error');
+
+    store.refresh();
+    httpMock.expectNone(() => true);
+  });
+
+  it('does not start a second refresh while one is still waiting', () => {
+    setup();
+    loaded();
+
+    store.refresh();
+    store.refresh();
+
+    request().flush(page('CREATED'));
+  });
+
+  it('a filter change wins over a refresh that is still waiting', () => {
+    setup();
+    loaded();
+    store.refresh();
+    const stale = request();
+
+    store.setSearch('PT-1');
+
+    expect(stale.cancelled).toBe(true);
+    request().flush(listResponse(1));
+    expect(store.shipments()).toHaveLength(1);
+  });
+
+  describe('on a timer', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('refreshes by itself every interval', () => {
+      setup(5000);
+      loaded(page('CREATED'));
+
+      jest.advanceTimersByTime(4999);
+      httpMock.expectNone(() => true);
+
+      jest.advanceTimersByTime(1);
+      request().flush(page('IN_TRANSIT'));
+
+      expect(store.shipments()[1].status).toBe('IN_TRANSIT');
+    });
+
+    it('a refresh is not held back by the minimum loading time', () => {
+      setup(5000, 400);
+      store.load();
+      request().flush(page('CREATED'));
+      jest.advanceTimersByTime(400);
+      expect(store.view()).toBe('ready');
+
+      jest.advanceTimersByTime(5000);
+      request().flush(page('IN_TRANSIT'));
+
+      expect(store.shipments()[1].status).toBe('IN_TRANSIT');
+    });
   });
 });

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -12,7 +13,7 @@ import { HistoryEntry } from '../../shipment-history';
 
 /**
  * The shipment's events as a timeline, in the order given (oldest first). Exceptions stand out.
- * Usage: <app-tracking-history [entries]="history()" />
+ * Usage: <app-tracking-history [entries]="history()" [newKeys]="store.newEventIds()" live />
  */
 @Component({
   selector: 'app-tracking-history',
@@ -25,13 +26,21 @@ import { HistoryEntry } from '../../shipment-history';
     </header>
     <ol>
       @for (entry of rows(); track entry.key) {
-        <li [class.exception]="entry.status === 'EXCEPTION'">
+        <li
+          [class.exception]="entry.status === 'EXCEPTION'"
+          [class.new]="entry.isNew"
+        >
           <span class="dot">
             <lucide-icon [name]="entry.icon" [size]="12"></lucide-icon>
           </span>
           <div class="body">
             <div class="what">
-              <span class="status">{{ entry.label }}</span>
+              <span class="status">
+                {{ entry.label }}
+                @if (entry.isNew) {
+                  <span class="badge">New</span>
+                }
+              </span>
               @if (entry.location) {
                 <span class="location">
                   <lucide-icon name="map-pin" [size]="12"></lucide-icon>
@@ -47,6 +56,9 @@ import { HistoryEntry } from '../../shipment-history';
         </li>
       }
     </ol>
+    @if (live()) {
+      <p class="hint">New events appear here automatically.</p>
+    }
   `,
   styles: [
     `
@@ -123,6 +135,20 @@ import { HistoryEntry } from '../../shipment-history';
         font-size: 12px;
         color: var(--color-text-muted);
       }
+      .badge {
+        margin-left: var(--space-2);
+        padding: 1px 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--color-primary);
+        background: var(--color-info-bg);
+        border-radius: 999px;
+      }
+      .hint {
+        margin-top: var(--space-4);
+        font-size: 12px;
+        color: var(--color-text-subtle);
+      }
       .exception .dot {
         color: var(--status-exception);
         background: #fef3c7;
@@ -144,9 +170,17 @@ export class TrackingHistory {
   readonly entries = input.required<HistoryEntry[]>();
   // The reference for "3 d ago"; an input so tests can fix it.
   readonly now = input<Date>(new Date());
+  // Keys of entries that arrived while the page was open.
+  readonly newKeys = input<ReadonlySet<string>>(new Set());
+  // Set when the owner refreshes the entries itself, so the promise in the hint is true.
+  readonly live = input(false, { transform: booleanAttribute });
 
   protected readonly rows = computed(() =>
-    this.entries().map((entry) => ({ ...entry, ...STATUS_META[entry.status] })),
+    this.entries().map((entry) => ({
+      ...entry,
+      ...STATUS_META[entry.status],
+      isNew: this.newKeys().has(entry.key),
+    })),
   );
   protected readonly summary = computed(() => {
     const count = this.entries().length;

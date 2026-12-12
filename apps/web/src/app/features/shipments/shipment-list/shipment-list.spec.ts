@@ -16,7 +16,7 @@ import {
 import { ShipmentFilters } from '../components/shipment-filters/shipment-filters';
 import { CreateShipmentDialog } from '../create-shipment-dialog';
 import { ShipmentList } from './shipment-list';
-import { LIST_MIN_LOADING_MS } from './shipment-list.store';
+import { LIST_MIN_LOADING_MS, ShipmentListStore } from './shipment-list.store';
 
 describe('ShipmentList', () => {
   let fixture: ComponentFixture<ShipmentList>;
@@ -369,6 +369,51 @@ describe('ShipmentList', () => {
       expect(text()).toContain('We couldn’t load your shipments');
       expect(text()).toContain('Something went wrong on our side.');
       expect(text()).not.toContain('connection to the server failed');
+    });
+  });
+  describe('live updates', () => {
+    const indicator = () =>
+      el.querySelector('ui-live-indicator')?.textContent?.trim();
+    const refresh = () =>
+      fixture.debugElement.injector.get(ShipmentListStore).refresh();
+
+    it('says it is connecting while the first page loads, then live', async () => {
+      await fixture.whenStable();
+      expect(indicator()).toBe('Connecting to live updates…');
+
+      listRequest().flush(listResponse(3));
+      await fixture.whenStable();
+
+      expect(indicator()).toBe('Live · Updated just now');
+    });
+
+    it('highlights a row whose status changed, without loading rows in between', async () => {
+      await open(listResponse(3));
+      const changed = listResponse(3);
+      changed.shipments[1] = shipment(2, { status: 'IN_TRANSIT' });
+
+      refresh();
+      await fixture.whenStable();
+      expect(placeholderRows()).toHaveLength(0);
+      listRequest().flush(changed);
+      await fixture.whenStable();
+
+      const rows = dataRows();
+      expect(rows[1].classList).toContain('changed');
+      expect(rows[1].textContent).toContain('In transit');
+      expect(rows[0].classList).not.toContain('changed');
+    });
+
+    it('keeps the rows and says updates are paused when a refresh fails', async () => {
+      await open(listResponse(3));
+
+      refresh();
+      listRequest().error(new ProgressEvent('error'));
+      await fixture.whenStable();
+
+      expect(dataRows()).toHaveLength(3);
+      expect(indicator()).toContain('Live updates paused');
+      expect(emptyState()).toBeNull();
     });
   });
 });

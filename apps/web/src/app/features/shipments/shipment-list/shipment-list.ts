@@ -8,6 +8,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { Button } from '../../../components/button/button';
 import { Card } from '../../../components/card/card';
 import { EmptyState } from '../../../components/empty-state/empty-state';
+import { LiveIndicator } from '../../../components/live-indicator/live-indicator';
 import { Pagination } from '../../../components/pagination/pagination';
 import { AuthService } from '../../../core/auth/auth';
 import { STATUS_META } from '../../../core/models/shipment-status';
@@ -24,6 +25,7 @@ import { PAGE_SIZE, ShipmentListStore } from './shipment-list.store';
     Button,
     Card,
     EmptyState,
+    LiveIndicator,
     Pagination,
     ShipmentFilters,
     ShipmentsTable,
@@ -39,6 +41,8 @@ export class ShipmentList {
   protected readonly dialog = inject(CreateShipmentDialog);
 
   protected readonly pageSize = PAGE_SIZE;
+  // Moves on with every refresh, so "3 min ago" stays true without a timer of its own.
+  protected readonly now = computed(() => this.store.checkedAt() ?? new Date());
 
   protected readonly resultCount = computed(() => {
     const total = this.store.total();

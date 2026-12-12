@@ -12,6 +12,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { Button } from '../../../components/button/button';
 import { Card } from '../../../components/card/card';
 import { EmptyState } from '../../../components/empty-state/empty-state';
+import { LiveIndicator } from '../../../components/live-indicator/live-indicator';
 import { Skeleton } from '../../../components/skeleton/skeleton';
 import { AuthService } from '../../../core/auth/auth';
 import { RelativeTimePipe } from '../../../core/utils/relative-time';
@@ -32,6 +33,7 @@ import { ShipmentDetailStore } from './shipment-detail.store';
     Button,
     Card,
     EmptyState,
+    LiveIndicator,
     Skeleton,
     RelativeTimePipe,
     StatusBadge,
@@ -48,7 +50,8 @@ export class ShipmentDetail {
   protected readonly store = inject(ShipmentDetailStore);
 
   protected readonly copied = signal(false);
-  protected readonly now = new Date();
+  // Moves on with every refresh, so "3 min ago" stays true without a timer of its own.
+  protected readonly now = computed(() => this.store.checkedAt() ?? new Date());
 
   protected readonly history = computed(() => {
     const shipment = this.store.shipment();
@@ -60,7 +63,7 @@ export class ShipmentDetail {
   });
   protected readonly since = computed(() => {
     const shipment = this.store.shipment();
-    return shipment ? statusSince(shipment, this.history(), this.now) : '';
+    return shipment ? statusSince(shipment, this.history(), this.now()) : '';
   });
 
   constructor() {

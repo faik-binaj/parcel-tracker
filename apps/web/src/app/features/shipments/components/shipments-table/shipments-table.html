@@ -26,7 +26,7 @@
       }
     } @else {
       @for (shipment of shipments(); track shipment.id) {
-        <tr>
+        <tr [class.changed]="changedIds().has(shipment.id)">
           <th scope="row" class="tracking">
             <a [routerLink]="['/shipments', shipment.id]">{{
               shipment.tracking_number
@@ -48,12 +48,15 @@
             }}</span>
           </td>
           <td>
-            <span class="primary">{{
-              shipment.status_occurred_at | relativeTime: now()
-            }}</span>
-            <span class="secondary">{{
-              shipment.status_occurred_at | date: 'dd MMM, HH:mm'
-            }}</span>
+            <span class="primary">
+              {{ shipment.status_occurred_at | relativeTime: now() }}
+              @if (changedIds().has(shipment.id)) {
+                <span class="change">· status changed</span>
+              }
+            </span>
+            <span class="secondary">
+              {{ shipment.status_occurred_at | date: 'dd MMM, HH:mm'}}
+            </span>
           </td>
           <td class="actions">
             <a
@@ -61,7 +64,7 @@
               [routerLink]="['/shipments', shipment.id]"
               [attr.aria-label]="'View shipment ' + shipment.tracking_number"
             >
-              <lucide-icon name="eye" [size]="14"></lucide-icon>
+              <lucide-icon name="eye" [size]="14" />
               View
             </a>
           </td>

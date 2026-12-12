@@ -16,7 +16,7 @@ const SKELETON_ROWS = 10;
 
 /**
  * The shipment rows. With `loading` it keeps the header and shows placeholder rows, so the page does not jump.
- * Usage: <app-shipments-table [shipments]="rows()" />  or  <app-shipments-table loading />
+ * Usage: <app-shipments-table [shipments]="rows()" [changedIds]="store.changedIds()" />  or  <app-shipments-table loading />
  */
 @Component({
   selector: 'app-shipments-table',
@@ -35,6 +35,8 @@ const SKELETON_ROWS = 10;
 export class ShipmentsTable {
   readonly shipments = input<Shipment[]>([]);
   readonly loading = input(false, { transform: booleanAttribute });
+  // Shipments whose status changed while the page was open; their rows are highlighted.
+  readonly changedIds = input<ReadonlySet<string>>(new Set());
 
   readonly now = input<Date>(new Date());
 
