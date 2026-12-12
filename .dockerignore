@@ -1,0 +1,11 @@
+# Keeps the web image's build context small; none of this is needed to build.
+node_modules
+dist
+tmp
+.nx
+.angular
+.git
+.idea
+.vscode
+apps/api
+**/*.spec.ts

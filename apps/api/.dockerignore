@@ -1,0 +1,3 @@
+# The locally built binary; the image builds its own.
+/api
+**/*_test.go

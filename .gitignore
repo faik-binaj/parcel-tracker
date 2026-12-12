@@ -50,3 +50,5 @@ Thumbs.db
 .angular
 
 .nx/polygraph
+# Local overrides for docker compose
+.env
