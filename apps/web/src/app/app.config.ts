@@ -14,6 +14,10 @@ import {
   EyeOff,
   Info,
   CircleX,
+  Plus,
+  X,
+  ChevronDown,
+  CircleCheck,
 } from 'lucide-angular';
 import { appRoutes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
@@ -32,6 +36,10 @@ export const appConfig: ApplicationConfig = {
         EyeOff,
         Info,
         CircleX,
+        Plus,
+        X,
+        ChevronDown,
+        CircleCheck,
       }),
     ),
   ],

@@ -1,0 +1,165 @@
+<ui-modal
+  heading="New shipment"
+  [subheading]="'For ' + shopLabel() + '. All fields are required.'"
+  (closed)="close()"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (serverError(); as message) {
+    <div class="alert" role="alert">
+      <lucide-icon name="circle-x" [size]="18"></lucide-icon>
+      <div>
+        <p class="alert__title">Shipment not created</p>
+        <p>{{ message }}</p>
+      </div>
+    </div>
+    }
+
+    <div class="field">
+      <label for="shipment-recipientName">Recipient name</label>
+      <input
+        #firstField
+        id="shipment-recipientName"
+        type="text"
+        formControlName="recipientName"
+        autocomplete="off"
+        [class.invalid]="errorFor('recipientName')"
+        [attr.aria-invalid]="!!errorFor('recipientName')"
+        [attr.aria-describedby]="errorFor('recipientName') ? 'shipment-recipientName-error' : null"
+      />
+      @if (errorFor('recipientName'); as message) {
+      <p class="error" id="shipment-recipientName-error">
+        <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+        <span>{{ message }}</span>
+      </p>
+      }
+    </div>
+
+    <fieldset>
+      <legend>Delivery address</legend>
+
+      <div class="field">
+        <label for="shipment-street">Street and house number</label>
+        <input
+          id="shipment-street"
+          type="text"
+          formControlName="street"
+          autocomplete="off"
+          [class.invalid]="errorFor('street')"
+          [attr.aria-invalid]="!!errorFor('street')"
+          [attr.aria-describedby]="errorFor('street') ? 'shipment-street-error' : null"
+        />
+        @if (errorFor('street'); as message) {
+        <p class="error" id="shipment-street-error">
+          <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+          <span>{{ message }}</span>
+        </p>
+        }
+      </div>
+
+      <div class="row">
+        <div class="field field--postal">
+          <label for="shipment-postalCode">Postal code</label>
+          <input
+            id="shipment-postalCode"
+            type="text"
+            formControlName="postalCode"
+            autocomplete="off"
+            [class.invalid]="errorFor('postalCode')"
+            [attr.aria-invalid]="!!errorFor('postalCode')"
+            [attr.aria-describedby]="errorFor('postalCode') ? 'shipment-postalCode-error' : null"
+          />
+          @if (errorFor('postalCode'); as message) {
+          <p class="error" id="shipment-postalCode-error">
+            <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+            <span>{{ message }}</span>
+          </p>
+          }
+        </div>
+
+        <div class="field field--city">
+          <label for="shipment-city">City</label>
+          <input
+            id="shipment-city"
+            type="text"
+            formControlName="city"
+            autocomplete="off"
+            [class.invalid]="errorFor('city')"
+            [attr.aria-invalid]="!!errorFor('city')"
+            [attr.aria-describedby]="errorFor('city') ? 'shipment-city-error' : null"
+          />
+          @if (errorFor('city'); as message) {
+          <p class="error" id="shipment-city-error">
+            <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+            <span>{{ message }}</span>
+          </p>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="shipment-country">Country</label>
+        <div class="select">
+          <select
+            id="shipment-country"
+            formControlName="country"
+            [class.invalid]="errorFor('country')"
+            [attr.aria-invalid]="!!errorFor('country')"
+            [attr.aria-describedby]="errorFor('country') ? 'shipment-country-error' : null"
+          >
+            <option value="">Select a country</option>
+            @for (country of countries; track country.code) {
+            <option [value]="country.code">{{ country.name }}</option>
+            }
+          </select>
+          <lucide-icon
+            name="chevron-down"
+            [size]="16"
+            class="select__chevron"
+          ></lucide-icon>
+        </div>
+        @if (errorFor('country'); as message) {
+        <p class="error" id="shipment-country-error">
+          <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+          <span>{{ message }}</span>
+        </p>
+        }
+      </div>
+    </fieldset>
+
+    <div class="field field--weight">
+      <label for="shipment-weightKg">Weight</label>
+      <div class="suffixed">
+        <input
+          id="shipment-weightKg"
+          type="text"
+          inputmode="decimal"
+          formControlName="weightKg"
+          autocomplete="off"
+          [class.invalid]="errorFor('weightKg')"
+          [attr.aria-invalid]="!!errorFor('weightKg')"
+          [attr.aria-describedby]="errorFor('weightKg') ? 'shipment-weightKg-error' : 'shipment-weightKg-hint'"
+        />
+        <span class="suffixed__unit">kg</span>
+      </div>
+      @if (errorFor('weightKg'); as message) {
+      <p class="error" id="shipment-weightKg-error">
+        <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+        <span>{{ message }}</span>
+      </p>
+      } @else {
+      <p class="hint" id="shipment-weightKg-hint">
+        Between {{ minWeight }} and {{ maxWeight }} kg, up to 2 decimals.
+      </p>
+      }
+    </div>
+
+    <footer class="actions">
+      <ui-button variant="secondary" [disabled]="submitting()" (click)="close()">
+        Cancel
+      </ui-button>
+      <ui-button type="submit" [loading]="submitting()">
+        @if (submitting()) { Creating… } @else { Create shipment }
+      </ui-button>
+    </footer>
+  </form>
+</ui-modal>
