@@ -72,6 +72,25 @@ describe('buildHistory', () => {
     ]);
   });
 
+  it('keeps a creation sent by the API first even when a carrier clock is behind ours', () => {
+    const history = buildHistory(
+      detail({
+        created_at: '2026-12-06T10:00:00Z',
+        events: [
+          event(1, 'PICKED_UP', '2026-12-06T09:59:58Z'),
+          event(0, 'CREATED', '2026-12-06T10:00:00Z'),
+          event(2, 'IN_TRANSIT', '2026-12-06T12:00:00Z'),
+        ],
+      }),
+    );
+
+    expect(history.map((h) => h.status)).toEqual([
+      'CREATED',
+      'PICKED_UP',
+      'IN_TRANSIT',
+    ]);
+  });
+
   it('keeps the creation first even when a carrier clock is behind ours', () => {
     const history = buildHistory(
       detail({

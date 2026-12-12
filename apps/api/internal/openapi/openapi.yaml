@@ -6,7 +6,7 @@ info:
   description: >
     Backend for the Parcel Tracker take-home. The spec is maintained incrementally
     alongside the commit history: it currently documents authentication, health and
-    the shipment endpoints. The carrier webhook is added in a later commit.
+    the shipment endpoints and the carrier webhook.
 
 servers:
   - url: http://localhost:8080
@@ -19,6 +19,8 @@ tags:
     description: "API-key authentication. Each shop sends its key as `Authorization: Bearer <key>`."
   - name: Shipments
     description: Shipments belong to the shop whose key made the request.
+  - name: Carrier
+    description: Called by the carrier, never by a shop. Authenticated by a signature over the body, not by an API key.
 
 # Applied to every operation unless overridden (e.g. the public health probe).
 security:
@@ -191,8 +193,70 @@ paths:
               example:
                 error: the requested resource could not be found
 
+  /webhooks/carrier:
+    post:
+      tags: [Carrier]
+      summary: Receive a tracking event from the carrier
+      description: |
+        The only way a shipment's status changes.
+
+        **Signature.** `X-Carrier-Signature` is the hex-encoded HMAC-SHA256 of the raw request body, keyed with the
+        shared webhook secret. It is checked before the body is parsed.
+
+        **Duplicates.** The carrier may send an event more than once. A repeated `eventId` is answered with 200 and
+        changes nothing, also when the copies arrive at the same moment.
+
+        **Order.** Events may arrive late or out of order. Every event is added to the history; the status is taken
+        from the event with the latest `occurredAt`. `DELIVERED` is final: it always applies, and nothing changes the
+        status after it.
+      operationId: receiveCarrierEvent
+      security:
+        - carrierSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarrierEvent'
+      responses:
+        '200':
+          description: The event was accepted. `result` says what it did.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierEventResult'
+        '400':
+          description: The body is not a JSON object, or is larger than 1MB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: The signature is missing or does not match the body. Nothing is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No shipment has this tracking number.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: One or more fields are invalid; `error` maps each field to a message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
   securitySchemes:
+    carrierSignature:
+      type: apiKey
+      in: header
+      name: X-Carrier-Signature
+      description: Hex-encoded HMAC-SHA256 of the raw request body, keyed with the shared webhook secret.
     bearerAuth:
       type: http
       scheme: bearer
@@ -201,6 +265,42 @@ components:
         Keys are stored only as SHA-256 hashes server-side.
 
   schemas:
+    CarrierEvent:
+      type: object
+      required: [eventId, trackingNumber, status, occurredAt]
+      description: Field names are the carrier's (camelCase), unlike the shop-facing API. Unknown fields are ignored.
+      properties:
+        eventId:
+          type: string
+          maxLength: 200
+          description: The carrier's id for this event; a repeated id is treated as a duplicate.
+          example: evt_7f3a91
+        trackingNumber:
+          type: string
+          example: PT-100234
+        status:
+          type: string
+          enum: [PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, EXCEPTION]
+        location:
+          type: string
+          maxLength: 200
+          example: Tirana Hub
+        occurredAt:
+          type: string
+          format: date-time
+          description: When it happened, as an RFC 3339 timestamp with a time zone.
+          example: '2026-12-12T10:15:00Z'
+    CarrierEventResult:
+      type: object
+      required: [result]
+      properties:
+        result:
+          type: string
+          enum: [applied, recorded, duplicate]
+          description: |
+            `applied`: stored, and it is now the shipment's status.
+            `recorded`: stored in the history only (it arrived late, or the shipment is already delivered).
+            `duplicate`: this `eventId` was already stored; nothing changed.
     Health:
       type: object
       required: [status, environment, version]
@@ -270,7 +370,7 @@ components:
       required: [id, event_id, status, location, occurred_at, received_at]
       properties:
         id: { type: string, format: uuid }
-        event_id: { type: string, description: The carrier's event id., example: evt_7f3a91 }
+        event_id: { type: string, description: "The carrier's event id. The first entry is written by the API when the shipment is created and has an id starting with `pt-created-`.", example: evt_7f3a91 }
         status: { $ref: '#/components/schemas/ShipmentStatus' }
         location: { type: string, example: Tirana Hub }
         occurred_at: { type: string, format: date-time, description: When it happened. }

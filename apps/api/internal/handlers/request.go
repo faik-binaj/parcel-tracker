@@ -65,6 +65,19 @@ func readJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 }
 
 // The id column is a uuid: anything else would make PostgreSQL error, turning a bad URL into a 500.
+// readRawBody returns the bytes untouched, because a signature is only valid for the exact bytes that were sent.
+func readRawBody(w http.ResponseWriter, r *http.Request) ([]byte, error) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	if err != nil {
+		var maxBytesError *http.MaxBytesError
+		if errors.As(err, &maxBytesError) {
+			return nil, fmt.Errorf("body must not be larger than %d bytes", maxBytesError.Limit)
+		}
+		return nil, errors.New("body could not be read")
+	}
+	return body, nil
+}
+
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 func readIDParam(r *http.Request) (string, bool) {

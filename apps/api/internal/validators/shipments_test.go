@@ -131,3 +131,64 @@ func TestValidateShipmentFilters(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateCarrierEvent(t *testing.T) {
+	valid := repositories.CarrierEvent{EventID: "evt_1", TrackingNumber: "PT-100234", Status: repositories.StatusInTransit, Location: "Tirana Hub"}
+
+	t.Run("a complete event is valid", func(t *testing.T) {
+		v := New()
+
+		ValidateCarrierEvent(v, valid)
+
+		assert.True(t, v.Valid(), v.Errors)
+	})
+
+	t.Run("every carrier status is accepted", func(t *testing.T) {
+		for _, status := range repositories.CarrierStatuses {
+			v := New()
+			e := valid
+			e.Status = status
+
+			ValidateCarrierEvent(v, e)
+
+			assert.True(t, v.Valid(), status)
+		}
+	})
+
+	t.Run("location is optional", func(t *testing.T) {
+		v := New()
+		e := valid
+		e.Location = ""
+
+		ValidateCarrierEvent(v, e)
+
+		assert.True(t, v.Valid(), v.Errors)
+	})
+
+	tests := []struct {
+		name   string
+		change func(e *repositories.CarrierEvent)
+		field  string
+	}{
+		{"empty event id", func(e *repositories.CarrierEvent) { e.EventID = "" }, "eventId"},
+		{"event id over 200 bytes", func(e *repositories.CarrierEvent) { e.EventID = strings.Repeat("x", 201) }, "eventId"},
+		{"empty tracking number", func(e *repositories.CarrierEvent) { e.TrackingNumber = "" }, "trackingNumber"},
+		{"tracking number over 50 bytes", func(e *repositories.CarrierEvent) { e.TrackingNumber = strings.Repeat("x", 51) }, "trackingNumber"},
+		{"empty status", func(e *repositories.CarrierEvent) { e.Status = "" }, "status"},
+		{"unknown status", func(e *repositories.CarrierEvent) { e.Status = "LOST" }, "status"},
+		{"CREATED belongs to the API", func(e *repositories.CarrierEvent) { e.Status = repositories.StatusCreated }, "status"},
+		{"location over 200 bytes", func(e *repositories.CarrierEvent) { e.Location = strings.Repeat("x", 201) }, "location"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			v := New()
+			e := valid
+			tt.change(&e)
+
+			ValidateCarrierEvent(v, e)
+
+			assert.Contains(t, v.Errors, tt.field)
+			assert.Len(t, v.Errors, 1)
+		})
+	}
+}

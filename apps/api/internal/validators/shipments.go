@@ -40,3 +40,23 @@ func ValidateShipmentFilters(v *Validator, f repositories.ShipmentFilters) {
 	v.Check(f.PageSize > 0, "page_size", "must be greater than zero")
 	v.Check(f.PageSize <= maxPageSize, "page_size", "must be a maximum of 100")
 }
+
+const (
+	maxEventIDBytes  = 200
+	maxLocationBytes = 200
+)
+
+// ValidateCarrierEvent uses the carrier's field names as keys, since the carrier reads these messages.
+func ValidateCarrierEvent(v *Validator, e repositories.CarrierEvent) {
+	v.Check(e.EventID != "", "eventId", "must be provided")
+	v.Check(len(e.EventID) <= maxEventIDBytes, "eventId", "must not exceed 200 bytes")
+
+	v.Check(e.TrackingNumber != "", "trackingNumber", "must be provided")
+	v.Check(len(e.TrackingNumber) <= maxSearchBytes, "trackingNumber", "must not exceed 50 bytes")
+
+	v.Check(e.Status != "", "status", "must be provided")
+	// CREATED is ours alone: a carrier sending it could move a shipment back to the start.
+	v.Check(PermittedValue(e.Status, repositories.CarrierStatuses...), "status", "must be one of PICKED_UP, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, EXCEPTION")
+
+	v.Check(len(e.Location) <= maxLocationBytes, "location", "must not exceed 200 bytes")
+}

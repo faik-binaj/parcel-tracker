@@ -134,3 +134,28 @@ func (f *FakeShipments) Insert(_ context.Context, userID string, s *repositories
 	f.Inserted = append(f.Inserted, InsertedShipment{UserID: userID, Shipment: *s})
 	return nil
 }
+
+// WebhookSecret is shared so tests sign with the same secret the test handlers verify with.
+const WebhookSecret = "test-webhook-secret"
+
+// FakeEvents records what the webhook stored; Result, NotFound and Err choose the outcome.
+type FakeEvents struct {
+	Recorded []repositories.CarrierEvent
+	Result   repositories.RecordResult
+	NotFound bool
+	Err      error
+}
+
+func (f *FakeEvents) Record(_ context.Context, e repositories.CarrierEvent) (repositories.RecordResult, error) {
+	if f.Err != nil {
+		return "", f.Err
+	}
+	if f.NotFound {
+		return "", repositories.ErrRecordNotFound
+	}
+	f.Recorded = append(f.Recorded, e)
+	if f.Result == "" {
+		return repositories.EventApplied, nil
+	}
+	return f.Result, nil
+}

@@ -48,3 +48,20 @@ func TestEnvStr(t *testing.T) {
 		assert.Equal(t, "", envStr(key, "development"))
 	})
 }
+
+func TestConfigValidate(t *testing.T) {
+	t.Run("a webhook secret is required", func(t *testing.T) {
+		var cfg config
+
+		err := cfg.validate()
+
+		assert.ErrorContains(t, err, "WEBHOOK_SECRET")
+	})
+
+	t.Run("passes with a secret", func(t *testing.T) {
+		var cfg config
+		cfg.webhook.secret = "s3cret"
+
+		assert.NoError(t, cfg.validate())
+	})
+}

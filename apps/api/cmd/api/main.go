@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"strconv"
@@ -35,6 +36,10 @@ type config struct {
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	cfg := loadConfig()
+	if err := cfg.validate(); err != nil {
+		logger.Error("invalid configuration", "err", err)
+		os.Exit(1)
+	}
 
 	db, err := openDB(cfg)
 	if err != nil {
@@ -47,7 +52,11 @@ func main() {
 	// Dependencies are wired here once and injected, so no package holds globals.
 	repos := repositories.New(db)
 	mw := middleware.New(logger, repos.Users)
-	h := handlers.New(logger, mw, repos.Shipments, cfg.env, version)
+	h := handlers.New(logger, mw, repos.Shipments, repos.Events, handlers.Config{
+		Env:           cfg.env,
+		Version:       version,
+		WebhookSecret: cfg.webhook.secret,
+	})
 
 	// wg tracks background goroutines so shutdown can wait for them.
 	var wg sync.WaitGroup
@@ -81,6 +90,14 @@ func loadConfig() config {
 	cfg.db.dsn = envStr("DATABASE_URL", "")
 	cfg.webhook.secret = envStr("WEBHOOK_SECRET", "")
 	return cfg
+}
+
+// validate fails at startup, not on the first webhook call, when a required setting is missing.
+func (cfg config) validate() error {
+	if cfg.webhook.secret == "" {
+		return errors.New("WEBHOOK_SECRET must be set: without it carrier events cannot be verified")
+	}
+	return nil
 }
 
 func envStr(key, fallback string) string {

@@ -11,19 +11,33 @@ import (
 
 // Handlers carries the dependencies every handler shares.
 type Handlers struct {
-	env        string
-	version    string
-	middleware *middleware.Middleware
-	shipments  repositories.ShipmentStore
-	response   response.Writer
+	env           string
+	version       string
+	webhookSecret string
+	logger        *slog.Logger
+	middleware    *middleware.Middleware
+	shipments     repositories.ShipmentStore
+	events        repositories.EventStore
+	response      response.Writer
 }
 
-func New(logger *slog.Logger, mw *middleware.Middleware, shipments repositories.ShipmentStore, env, version string) *Handlers {
+// Config groups plain settings so New does not grow a parameter per value.
+type Config struct {
+	Env     string
+	Version string
+	// WebhookSecret verifies the carrier's signature; with an empty one every webhook call is rejected.
+	WebhookSecret string
+}
+
+func New(logger *slog.Logger, mw *middleware.Middleware, shipments repositories.ShipmentStore, events repositories.EventStore, cfg Config) *Handlers {
 	return &Handlers{
-		env:        env,
-		version:    version,
-		middleware: mw,
-		shipments:  shipments,
-		response:   response.Writer{Logger: logger},
+		env:           cfg.Env,
+		version:       cfg.Version,
+		webhookSecret: cfg.WebhookSecret,
+		logger:        logger,
+		middleware:    mw,
+		shipments:     shipments,
+		events:        events,
+		response:      response.Writer{Logger: logger},
 	}
 }

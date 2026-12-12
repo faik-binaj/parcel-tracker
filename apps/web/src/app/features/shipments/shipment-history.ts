@@ -33,9 +33,11 @@ export function buildHistory(shipment: ShipmentDetail): HistoryEntry[] {
     }))
     .sort(
       (a, b) =>
+        // Created is always first, whatever the clocks say: a carrier event cannot come before the shipment exists.
+        Number(b.status === 'CREATED') - Number(a.status === 'CREATED') ||
         new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime(),
     );
-  // Always first, whatever the clocks say: a carrier event cannot come before the shipment exists.
+  // Shipments created before the API wrote this event itself have none, so it is added here.
   if (!entries.some((entry) => entry.status === 'CREATED')) {
     entries.unshift({
       key: 'created',

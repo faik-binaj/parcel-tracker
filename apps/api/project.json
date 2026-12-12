@@ -3,7 +3,10 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "apps/api",
-  "tags": ["type:app", "lang:go"],
+  "tags": [
+    "type:app",
+    "lang:go"
+  ],
   "targets": {
     "preflight": {
       "executor": "nx:run-commands",
@@ -14,7 +17,9 @@
     "build": {
       "executor": "nx:run-commands",
       "cache": true,
-      "outputs": ["{workspaceRoot}/dist/apps/api"],
+      "outputs": [
+        "{workspaceRoot}/dist/apps/api"
+      ],
       "options": {
         "command": "go build -o ../../dist/apps/api/api ./cmd/api",
         "cwd": "apps/api"
@@ -23,7 +28,7 @@
     "serve": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "go run ./cmd/api",
+        "command": "WEBHOOK_SECRET=\"${WEBHOOK_SECRET:-dev-webhook-secret}\" go run ./cmd/api",
         "cwd": "apps/api"
       }
     },
@@ -47,6 +52,13 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "go test -count=1 -run Integration ./...",
+        "cwd": "apps/api"
+      }
+    },
+    "simulate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "WEBHOOK_SECRET=\"${WEBHOOK_SECRET:-dev-webhook-secret}\" go run ./cmd/simulator",
         "cwd": "apps/api"
       }
     }

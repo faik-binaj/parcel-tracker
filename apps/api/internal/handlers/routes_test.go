@@ -25,7 +25,18 @@ func newTestHandlersWithShipments() (*Handlers, *testsupport.FakeShipments) {
 	logger := testsupport.DiscardLogger()
 	mw := middleware.New(logger, testsupport.NewFakeUsers())
 	shipments := &testsupport.FakeShipments{}
-	return New(logger, mw, shipments, "test", testVersion), shipments
+	return New(logger, mw, shipments, &testsupport.FakeEvents{}, testConfig()), shipments
+}
+
+func testConfig() Config {
+	return Config{Env: "test", Version: testVersion, WebhookSecret: testsupport.WebhookSecret}
+}
+
+func newTestHandlersWithEvents() (*Handlers, *testsupport.FakeEvents) {
+	logger := testsupport.DiscardLogger()
+	mw := middleware.New(logger, testsupport.NewFakeUsers())
+	events := &testsupport.FakeEvents{}
+	return New(logger, mw, &testsupport.FakeShipments{}, events, testConfig()), events
 }
 
 // do sends a request through the full middleware chain and returns the recorded response.

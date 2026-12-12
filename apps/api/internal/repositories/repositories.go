@@ -23,15 +23,22 @@ type ShipmentStore interface {
 	List(ctx context.Context, userID string, f ShipmentFilters) ([]*Shipment, int, error)
 }
 
+// EventStore is an interface so the webhook handler can be tested without a database.
+type EventStore interface {
+	Record(ctx context.Context, e CarrierEvent) (RecordResult, error)
+}
+
 // Repositories is the single DB access point, built once in main and injected.
 type Repositories struct {
 	Users     UserStore
 	Shipments ShipmentStore
+	Events    EventStore
 }
 
 func New(db *pgxpool.Pool) Repositories {
 	return Repositories{
 		Users:     UserRepository{DB: db},
 		Shipments: ShipmentRepository{DB: db},
+		Events:    EventRepository{DB: db},
 	}
 }

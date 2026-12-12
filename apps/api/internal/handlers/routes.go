@@ -17,6 +17,8 @@ func (h *Handlers) Routes() http.Handler {
 	mux.HandleFunc("GET /api/shipments", h.middleware.RequireAuthenticatedUser(h.ListShipments))
 	mux.HandleFunc("GET /api/shipments/{id}", h.middleware.RequireAuthenticatedUser(h.ShowShipment))
 
+	mux.HandleFunc("POST /webhooks/carrier", h.ReceiveCarrierEvent)
+
 	// recover → log → authenticate → routes
 	return h.middleware.RecoverPanic(h.middleware.LogRequest(h.middleware.Authenticate(mux)))
 }

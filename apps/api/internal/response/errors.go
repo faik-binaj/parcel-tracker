@@ -48,6 +48,11 @@ func (w Writer) InvalidAuthenticationToken(rw http.ResponseWriter, r *http.Reque
 	w.Error(rw, r, http.StatusUnauthorized, "invalid or missing authentication token")
 }
 
+// InvalidSignature says nothing about why it failed, so it cannot help someone forge one.
+func (w Writer) InvalidSignature(rw http.ResponseWriter, r *http.Request) {
+	w.Error(rw, r, http.StatusUnauthorized, "invalid or missing signature")
+}
+
 func (w Writer) AuthenticationRequired(rw http.ResponseWriter, r *http.Request) {
 	w.Error(rw, r, http.StatusUnauthorized, "you must be authenticated to access this resource")
 }
