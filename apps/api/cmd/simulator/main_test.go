@@ -152,6 +152,65 @@ func TestRun_WaitsBetweenCallsButNotBeforeTheFirst(t *testing.T) {
 	assert.Equal(t, []time.Duration{3 * time.Second, 3 * time.Second, 3 * time.Second}, pauses)
 }
 
+// Without --delay the happy path is slow on purpose: each stage must be watchable in the app.
+func TestRun_HappyPath_WaitsSixtyToNinetySecondsByDefault(t *testing.T) {
+	srv, _ := newAPI(t)
+	var pauses []time.Duration
+	var out bytes.Buffer
+	opts := options{url: srv.URL, secret: testsupport.WebhookSecret, tracking: knownTracking, scenario: "happy-path", delay: delayFromScenario, spacing: time.Second}
+
+	_, err := run(opts, srv.Client(), &out, "test", time.Now(), func(d time.Duration) { pauses = append(pauses, d) })
+
+	require.NoError(t, err)
+	require.Len(t, pauses, 3)
+	for _, p := range pauses {
+		assert.GreaterOrEqual(t, p, 60*time.Second)
+		assert.LessOrEqual(t, p, 90*time.Second)
+	}
+	assert.Contains(t, out.String(), "next event in")
+}
+
+func TestRun_OtherScenariosKeepTheShortDefaultPause(t *testing.T) {
+	srv, _ := newAPI(t)
+	var pauses []time.Duration
+	opts := options{url: srv.URL, secret: testsupport.WebhookSecret, tracking: knownTracking, scenario: "exception", delay: delayFromScenario, spacing: time.Second}
+
+	_, err := run(opts, srv.Client(), io.Discard, "test", time.Now(), func(d time.Duration) { pauses = append(pauses, d) })
+
+	require.NoError(t, err)
+	assert.Equal(t, []time.Duration{defaultPause, defaultPause, defaultPause, defaultPause}, pauses)
+}
+
+// Each happy-path event carries the time it was sent, so the app shows when a stage really arrived.
+func TestRun_HappyPath_StampsEventsWhenTheyAreSent(t *testing.T) {
+	srv, events := newAPI(t)
+	start := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
+	opts := options{url: srv.URL, secret: testsupport.WebhookSecret, tracking: knownTracking, scenario: "happy-path", delay: 40 * time.Second, spacing: time.Second}
+
+	_, err := run(opts, srv.Client(), io.Discard, "test", start, func(time.Duration) {})
+
+	require.NoError(t, err)
+	require.Len(t, events.history, 4)
+	for i, e := range events.history {
+		assert.Equal(t, start.Add(time.Duration(i)*40*time.Second), e.OccurredAt.UTC())
+	}
+}
+
+func TestScenarioPause_StaysWithinItsBounds(t *testing.T) {
+	sc := scenario{minPause: 30 * time.Second, maxPause: 45 * time.Second}
+	seen := map[time.Duration]bool{}
+
+	for i := 0; i < 500; i++ {
+		p := sc.pause()
+		require.GreaterOrEqual(t, p, 30*time.Second)
+		require.LessOrEqual(t, p, 45*time.Second)
+		seen[p] = true
+	}
+
+	assert.Greater(t, len(seen), 1, "the pause varies")
+	assert.Equal(t, defaultPause, scenario{}.pause())
+}
+
 func TestBuilder_EventsEndNowAndNeverLieInTheFuture(t *testing.T) {
 	now := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
 
@@ -179,7 +238,7 @@ func TestParseFlags(t *testing.T) {
 		opts, err := parseFlags([]string{"--tracking", "PT-1"}, env(map[string]string{"WEBHOOK_SECRET": "s3cret"}), io.Discard)
 
 		require.NoError(t, err)
-		assert.Equal(t, options{url: "http://localhost:8080", secret: "s3cret", tracking: "PT-1", scenario: "happy-path", delay: 2 * time.Second, spacing: time.Second}, opts)
+		assert.Equal(t, options{url: "http://localhost:8080", secret: "s3cret", tracking: "PT-1", scenario: "happy-path", delay: delayFromScenario, spacing: time.Second}, opts)
 	})
 
 	t.Run("--secret wins over the environment", func(t *testing.T) {

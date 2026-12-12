@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"sort"
 	"strings"
 	"time"
@@ -37,6 +38,25 @@ type step struct {
 type scenario struct {
 	summary string
 	build   func(b builder) []step
+	// minPause and maxPause bound the wait between calls; zero means defaultPause.
+	minPause, maxPause time.Duration
+	// live stamps each event with the moment it is sent, so a slow journey shows real times in the app.
+	live bool
+}
+
+const defaultPause = 2 * time.Second
+
+// pause is random within the scenario's bounds, so a watched journey does not tick like a metronome.
+func (s scenario) pause() time.Duration {
+	if s.maxPause <= 0 {
+		return defaultPause
+	}
+	if s.maxPause <= s.minPause {
+		return s.minPause
+	}
+	// Whole seconds keep the "next event in 1m17s" line readable.
+	spread := int64((s.maxPause - s.minPause) / time.Second)
+	return s.minPause + time.Duration(rand.Int64N(spread+1))*time.Second
 }
 
 // builder shares one id prefix and timeline across a run, so a resent event is byte-for-byte the same event.
@@ -66,7 +86,11 @@ func ok(note string, e payload) step {
 
 var scenarios = map[string]scenario{
 	"happy-path": {
-		summary: "picked up, in transit, out for delivery, delivered",
+		summary: "picked up, in transit, out for delivery, delivered (60 to 90 seconds apart)",
+		// Slow enough to watch each stage arrive on the page, as a real parcel's stages are not seconds apart.
+		minPause: 60 * time.Second,
+		maxPause: 90 * time.Second,
+		live:     true,
 		build: func(b builder) []step {
 			b.total = 4
 			return []step{

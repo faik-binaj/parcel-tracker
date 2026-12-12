@@ -31,6 +31,8 @@ type config struct {
 		// secret verifies the carrier's HMAC-SHA256 signature over the raw request body.
 		secret string
 	}
+	// seedDemo is off unless asked for, so a production database is never given invented shipments.
+	seedDemo bool
 }
 
 func main() {
@@ -48,6 +50,19 @@ func main() {
 	}
 	defer db.Close()
 	logger.Info("database connection pool established")
+
+	if cfg.seedDemo {
+		seeded, err := repositories.SeedDemoShipments(context.Background(), db, time.Now())
+		switch {
+		// Demo data is a convenience: failing to add it is no reason to refuse to serve.
+		case err != nil:
+			logger.Error("demo data not seeded", "err", err)
+		case seeded > 0:
+			logger.Info("demo data seeded", "shipments", seeded)
+		default:
+			logger.Info("demo data skipped: shipments already exist")
+		}
+	}
 
 	// Dependencies are wired here once and injected, so no package holds globals.
 	repos := repositories.New(db)
@@ -89,6 +104,7 @@ func loadConfig() config {
 	cfg.env = envStr("ENV", "development")
 	cfg.db.dsn = envStr("DATABASE_URL", "")
 	cfg.webhook.secret = envStr("WEBHOOK_SECRET", "")
+	cfg.seedDemo = envBool("SEED_DEMO_DATA", false)
 	return cfg
 }
 
@@ -103,6 +119,15 @@ func (cfg config) validate() error {
 func envStr(key, fallback string) string {
 	if v, ok := os.LookupEnv(key); ok {
 		return v
+	}
+	return fallback
+}
+
+func envBool(key string, fallback bool) bool {
+	if v, ok := os.LookupEnv(key); ok {
+		if b, err := strconv.ParseBool(v); err == nil {
+			return b
+		}
 	}
 	return fallback
 }

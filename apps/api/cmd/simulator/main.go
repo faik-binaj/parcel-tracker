@@ -18,6 +18,9 @@ import (
 	"github.com/faikbinaj/parcel-tracker/api/internal/services/signature"
 )
 
+// delayFromScenario is the --delay default: a negative pause cannot be asked for, so it can mean "not set".
+const delayFromScenario = -1 * time.Second
+
 type options struct {
 	url      string
 	secret   string
@@ -56,7 +59,7 @@ func parseFlags(args []string, getenv func(string) string, errOut io.Writer) (op
 	fs.StringVar(&opts.secret, "secret", getenv("WEBHOOK_SECRET"), "webhook secret (defaults to $WEBHOOK_SECRET)")
 	fs.StringVar(&opts.tracking, "tracking", "", "tracking number of an existing shipment, for example PT-100234")
 	fs.StringVar(&opts.scenario, "scenario", "happy-path", "what to send; one of:\n"+describeScenarios())
-	fs.DurationVar(&opts.delay, "delay", 2*time.Second, "pause between calls, so the changes can be watched in the app")
+	fs.DurationVar(&opts.delay, "delay", delayFromScenario, "pause between calls; by default 60s to 90s (random) for happy-path and 2s for the others")
 	fs.DurationVar(&opts.spacing, "spacing", time.Second, "time between the events' occurredAt values")
 	if err := fs.Parse(args); err != nil {
 		return opts, err
@@ -89,14 +92,29 @@ func newRunID() string {
 
 // run returns the number of unexpected answers so the process can exit non-zero and be used as a check.
 func run(opts options, client *http.Client, out io.Writer, runID string, now time.Time, sleep func(time.Duration)) (int, error) {
-	steps := scenarios[opts.scenario].build(builder{tracking: opts.tracking, runID: runID, end: now, spacing: opts.spacing})
+	sc := scenarios[opts.scenario]
+	steps := sc.build(builder{tracking: opts.tracking, runID: runID, end: now, spacing: opts.spacing})
 	endpoint := strings.TrimRight(opts.url, "/") + "/webhooks/carrier"
 	fmt.Fprintf(out, "scenario %s → %s\n", opts.scenario, endpoint)
 
 	failed := 0
+	// clock follows the pauses instead of reading the time again, so a run is the same with a fake sleep.
+	clock := now
 	for i, s := range steps {
 		if i > 0 {
-			sleep(opts.delay)
+			pause := opts.delay
+			if pause < 0 {
+				pause = sc.pause()
+			}
+			// A long silent wait looks like a hang; say when the next call is due.
+			if pause >= 10*time.Second {
+				fmt.Fprintf(out, "      next event in %s\n", pause)
+			}
+			sleep(pause)
+			clock = clock.Add(pause)
+		}
+		if sc.live {
+			s.event.OccurredAt = clock.UTC().Format(time.RFC3339Nano)
 		}
 		status, answer, err := send(client, endpoint, opts.secret, s)
 		if err != nil {
