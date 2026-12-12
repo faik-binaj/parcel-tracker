@@ -119,4 +119,40 @@ describe('ShipmentsApi', () => {
       expect(result).toEqual(empty);
     });
   });
+
+  describe('get', () => {
+    it('GETs /api/shipments/{id} and returns the shipment with its events', () => {
+      const response = {
+        shipment: {
+          id: '8b1f6c2e-5a4d-4c3b-9e2f-1a0b9c8d7e6f',
+          tracking_number: 'PT-100234',
+          recipient_name: 'Lena Hoffmann',
+          address: 'Leopoldstraße 42',
+          weight_kg: 2.4,
+          status: 'CREATED',
+          status_occurred_at: '2026-12-12T10:00:00Z',
+          created_at: '2026-12-12T10:00:00Z',
+          events: [],
+        },
+      };
+      let result: unknown;
+
+      api
+        .get('8b1f6c2e-5a4d-4c3b-9e2f-1a0b9c8d7e6f')
+        .subscribe((r) => (result = r));
+
+      const req = httpMock.expectOne(
+        '/api/shipments/8b1f6c2e-5a4d-4c3b-9e2f-1a0b9c8d7e6f',
+      );
+      expect(req.request.method).toBe('GET');
+      req.flush(response);
+      expect(result).toEqual(response);
+    });
+
+    it('encodes the id so it cannot change the path', () => {
+      api.get('a/b?c').subscribe();
+
+      httpMock.expectOne('/api/shipments/a%2Fb%3Fc').flush({});
+    });
+  });
 });

@@ -1,10 +1,3 @@
-<app-top-bar
-  [shopLabel]="auth.shopLabel()"
-  (newShipment)="openCreate()"
-  (switchShop)="logout()"
-  (logout)="logout()"
-/>
-
 <main class="page">
   <header class="heading">
     <h1>Shipments</h1>
@@ -44,7 +37,7 @@
     } @case ('empty') {
     <ui-empty-state icon="inbox" heading="No shipments yet">
       Create your first shipment and follow it here, from pickup to delivery.
-      <ui-button actions size="sm" (click)="openCreate()">
+      <ui-button actions size="sm" (click)="dialog.open()">
         <lucide-icon name="plus" [size]="16"></lucide-icon>
         Create your first shipment
       </ui-button>
@@ -73,19 +66,3 @@
     } }
   </ui-card>
 </main>
-
-@if (creating()) {
-<app-create-shipment-modal
-  [shopLabel]="auth.shopLabel()"
-  (closed)="creating.set(false)"
-  (created)="onCreated($event)"
-/>
-} @if (createdShipment(); as shipment) {
-<ui-toast (dismissed)="createdShipment.set(null)">
-  Shipment created · tracking number
-  <strong class="tracking">{{ shipment.tracking_number }}</strong>
-  <button type="button" class="copy" (click)="copyTrackingNumber()">
-    {{ copied() ? 'Copied' : 'Copy' }}
-  </button>
-</ui-toast>
-}

@@ -1,0 +1,139 @@
+<main class="page">
+  <a routerLink="/shipments" class="back">
+    <lucide-icon name="arrow-left" [size]="14"></lucide-icon>
+    Shipments
+  </a>
+
+  @switch (store.view()) {
+    @case ('loading') {
+      <div class="loading" aria-busy="true" aria-label="Loading shipment">
+        <ui-card class="summary">
+          <ui-skeleton width="90px" />
+          <ui-skeleton width="220px" height="26px" class="gap" />
+          <ui-skeleton height="36px" class="gap-lg" />
+        </ui-card>
+        <div class="columns">
+          <ui-card>
+            <ui-skeleton width="140px" height="14px" />
+            @for (line of [220, 190, 110, 170]; track line) {
+              <ui-skeleton [width]="line + 'px'" class="gap" />
+            }
+          </ui-card>
+          <ui-card>
+            <ui-skeleton width="160px" height="14px" />
+            @for (line of [1, 2, 3, 4]; track line) {
+              <ui-skeleton width="60%" class="gap" />
+              <ui-skeleton width="40%" class="gap-sm" />
+            }
+          </ui-card>
+        </div>
+      </div>
+    }
+    @case ('not-found') {
+      <ui-card padding="none">
+        <ui-empty-state icon="file-question-mark" heading="Shipment not found">
+          We couldn’t find this shipment in {{ auth.shopLabel() }}. Check the
+          link, or switch shop if it belongs to another one.
+          <a actions routerLink="/shipments" class="back-button">
+            <lucide-icon name="arrow-left" [size]="14"></lucide-icon>
+            Back to shipments
+          </a>
+        </ui-empty-state>
+      </ui-card>
+    }
+    @case ('error') {
+      <ui-card padding="none">
+        <ui-empty-state
+          tone="error"
+          icon="cloud-off"
+          heading="We couldn’t load this shipment"
+          role="alert"
+        >
+          @if (store.offline()) {
+            The connection to the server failed.
+          } @else {
+            Something went wrong on our side.
+          }
+          Try again in a moment.
+          <ui-button
+            actions
+            variant="secondary"
+            size="sm"
+            (click)="store.retry()"
+          >
+            <lucide-icon name="rotate-cw" [size]="14"></lucide-icon>
+            Retry
+          </ui-button>
+        </ui-empty-state>
+      </ui-card>
+    }
+    @default {
+      @if (store.shipment(); as shipment) {
+        <ui-card class="summary">
+          <div class="summary-top">
+            <div>
+              <span class="caption">Tracking number</span>
+              <h1>
+                {{ shipment.tracking_number }}
+                <button
+                  type="button"
+                  class="copy"
+                  [attr.aria-label]="
+                    copied() ? 'Tracking number copied' : 'Copy tracking number'
+                  "
+                  (click)="copyTrackingNumber()"
+                >
+                  <lucide-icon
+                    [name]="copied() ? 'check' : 'copy'"
+                    [size]="14"
+                  ></lucide-icon>
+                </button>
+              </h1>
+            </div>
+            <div class="current">
+              <span class="caption">Current status</span>
+              <app-status-badge [status]="shipment.status" />
+              <span class="since">{{ since() }}</span>
+            </div>
+          </div>
+          <app-status-progress
+            [status]="shipment.status"
+            [reached]="reached()"
+          />
+        </ui-card>
+
+        <div class="columns">
+          <ui-card>
+            <h2>Shipment details</h2>
+            <dl>
+              <dt>Recipient</dt>
+              <dd>{{ shipment.recipient_name }}</dd>
+              <dt>Address</dt>
+              <dd class="address">{{ shipment.address }}</dd>
+              <dt>Weight</dt>
+              <dd>{{ shipment.weight_kg | number: '1.0-3' }} kg</dd>
+              <dt>Created</dt>
+              <dd>
+                {{ shipment.created_at | date: 'dd MMM y, HH:mm' }}
+                <span class="muted">{{
+                  shipment.created_at | relativeTime: now
+                }}</span>
+              </dd>
+              <dt>Last update</dt>
+              <dd>
+                {{ shipment.status_occurred_at | date: 'dd MMM y, HH:mm' }}
+                <span class="muted">{{
+                  shipment.status_occurred_at | relativeTime: now
+                }}</span>
+              </dd>
+            </dl>
+          </ui-card>
+
+          <ui-card>
+            <app-tracking-history [entries]="history()" [now]="now" />
+          </ui-card>
+        </div>
+      }
+    }
+  }
+</main>

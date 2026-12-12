@@ -5,6 +5,8 @@ import {
   Component,
   input,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LucideAngularModule } from 'lucide-angular';
 import { Skeleton } from '../../../../components/skeleton/skeleton';
 import { Shipment } from '../../../../core/models/shipment';
 import { RelativeTimePipe } from '../../../../core/utils/relative-time';
@@ -19,7 +21,14 @@ const SKELETON_ROWS = 10;
 @Component({
   selector: 'app-shipments-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RelativeTimePipe, Skeleton, StatusBadge],
+  imports: [
+    DatePipe,
+    RouterLink,
+    LucideAngularModule,
+    RelativeTimePipe,
+    Skeleton,
+    StatusBadge,
+  ],
   templateUrl: './shipments-table.html',
   styleUrl: './shipments-table.scss',
 })

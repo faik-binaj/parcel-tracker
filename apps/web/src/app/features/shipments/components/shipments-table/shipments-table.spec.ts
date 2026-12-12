@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SHIPMENT_STATUSES } from '../../../../core/models/shipment-status';
 import { provideTestIcons, shipment } from '../../../../testing/shipments';
 import { ShipmentsTable } from './shipments-table';
@@ -11,7 +12,7 @@ describe('ShipmentsTable', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ShipmentsTable],
-      providers: [provideTestIcons()],
+      providers: [provideRouter([]), provideTestIcons()],
     });
     fixture = TestBed.createComponent(ShipmentsTable);
     el = fixture.nativeElement;
@@ -23,7 +24,7 @@ describe('ShipmentsTable', () => {
       c.textContent?.replace(/\s+/g, ' ').trim(),
     );
 
-  it('has the five column headings', async () => {
+  it('has the five column headings and an unlabelled actions column', async () => {
     await fixture.whenStable();
 
     expect(
@@ -36,6 +37,7 @@ describe('ShipmentsTable', () => {
       'Status',
       'Created',
       'Last updated',
+      'Actions',
     ]);
   });
 
@@ -89,6 +91,22 @@ describe('ShipmentsTable', () => {
     ]);
   });
 
+  it('each row links to its shipment, from the tracking number and from a View button', async () => {
+    fixture.componentRef.setInput('shipments', [shipment(7)]);
+    await fixture.whenStable();
+
+    const href = '/shipments/00000000-0000-0000-0000-000000000007';
+    const tracking = rows()[0].querySelector(
+      '.tracking a',
+    ) as HTMLAnchorElement;
+    const view = rows()[0].querySelector('a.view') as HTMLAnchorElement;
+    expect(tracking.getAttribute('href')).toBe(href);
+    expect(view.getAttribute('href')).toBe(href);
+    expect(view.textContent?.trim()).toBe('View');
+    // Twenty identical "View" links would be useless to a screen reader.
+    expect(view.getAttribute('aria-label')).toBe('View shipment PT-100007');
+  });
+
   it('shows a labelled badge for every status', async () => {
     fixture.componentRef.setInput(
       'shipments',
@@ -112,7 +130,7 @@ describe('ShipmentsTable', () => {
     await fixture.whenStable();
 
     expect(el.querySelector('table')?.getAttribute('aria-busy')).toBe('true');
-    expect(el.querySelectorAll('thead th')).toHaveLength(5);
+    expect(el.querySelectorAll('thead th')).toHaveLength(6);
     expect(rows()).toHaveLength(10);
     expect(el.querySelectorAll('ui-skeleton').length).toBeGreaterThan(0);
     expect(el.textContent).not.toContain('PT-100001');

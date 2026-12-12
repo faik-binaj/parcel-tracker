@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowLeftRight,
   Check,
   ChevronDown,
@@ -7,8 +8,10 @@ import {
   CircleCheck,
   CircleX,
   CloudOff,
+  Copy,
   Eye,
   EyeOff,
+  FileQuestionMark,
   Inbox,
   Info,
   ListFilter,
@@ -28,6 +31,7 @@ import {
 
 // One list for the app and its tests: an icon missing here fails a spec, not a user's screen.
 export const APP_ICONS = {
+  ArrowLeft,
   ArrowLeftRight,
   Check,
   ChevronDown,
@@ -36,8 +40,10 @@ export const APP_ICONS = {
   CircleCheck,
   CircleX,
   CloudOff,
+  Copy,
   Eye,
   EyeOff,
+  FileQuestionMark,
   Inbox,
   Info,
   ListFilter,

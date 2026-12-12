@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -14,6 +14,7 @@ import {
   shipment,
 } from '../../../testing/shipments';
 import { ShipmentFilters } from '../components/shipment-filters/shipment-filters';
+import { CreateShipmentDialog } from '../create-shipment-dialog';
 import { ShipmentList } from './shipment-list';
 import { LIST_MIN_LOADING_MS } from './shipment-list.store';
 
@@ -21,7 +22,6 @@ describe('ShipmentList', () => {
   let fixture: ComponentFixture<ShipmentList>;
   let el: HTMLElement;
   let httpMock: HttpTestingController;
-  let navigate: jest.SpyInstance;
 
   beforeEach(() => {
     localStorage.clear();
@@ -41,9 +41,6 @@ describe('ShipmentList', () => {
       name: 'shop-a',
       created_at: '2026-12-01T10:00:00Z',
     });
-    navigate = jest
-      .spyOn(TestBed.inject(Router), 'navigate')
-      .mockResolvedValue(true);
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ShipmentList);
     el = fixture.nativeElement;
@@ -70,8 +67,6 @@ describe('ShipmentList', () => {
   const placeholderRows = () => el.querySelectorAll('tbody tr.placeholder');
   const filters = () => el.querySelector('app-shipment-filters');
   const emptyState = () => el.querySelector('ui-empty-state');
-  const modal = () => el.querySelector('app-create-shipment-modal');
-  const toast = () => el.querySelector('ui-toast');
   const statusButton = () =>
     el.querySelector('ui-multi-select .trigger') as HTMLButtonElement;
   // Opens the Status dropdown if needed and clicks the checkbox with this label.
@@ -124,6 +119,14 @@ describe('ShipmentList', () => {
 
   describe('with shipments', () => {
     beforeEach(() => open());
+
+    it('every row has a View link to its shipment', () => {
+      const view = dataRows()[0].querySelector('a.view') as HTMLAnchorElement;
+
+      expect(view.getAttribute('href')).toBe(
+        '/shipments/00000000-0000-0000-0000-000000000001',
+      );
+    });
 
     it('lists the shipments with the range and page count', () => {
       expect(dataRows()).toHaveLength(20);
@@ -246,11 +249,14 @@ describe('ShipmentList', () => {
       expect(el.querySelector('ui-pagination')).toBeNull();
     });
 
-    it('"Create your first shipment" opens the form', async () => {
-      buttonWith('Create your first shipment').click();
-      await fixture.whenStable();
+    it('"Create your first shipment" asks for the new-shipment form', async () => {
+      const dialog = TestBed.inject(CreateShipmentDialog);
+      dialog.reset();
 
-      expect(modal()).not.toBeNull();
+      buttonWith('Create your first shipment').click();
+
+      expect(dialog.isOpen()).toBe(true);
+      dialog.reset();
     });
   });
 
@@ -363,156 +369,6 @@ describe('ShipmentList', () => {
       expect(text()).toContain('We couldn’t load your shipments');
       expect(text()).toContain('Something went wrong on our side.');
       expect(text()).not.toContain('connection to the server failed');
-    });
-  });
-
-  describe('top bar', () => {
-    beforeEach(() => open());
-
-    it.each(['Log out', 'Switch shop'])(
-      '"%s" signs out and goes to the login page',
-      (label) => {
-        buttonWith(label).click();
-
-        expect(TestBed.inject(AuthService).isAuthenticated()).toBe(false);
-        expect(navigate).toHaveBeenCalledWith(['/login']);
-      },
-    );
-  });
-
-  describe('creating a shipment', () => {
-    beforeEach(() => open());
-
-    it('has no modal until "New shipment" is clicked', () => {
-      expect(modal()).toBeNull();
-    });
-
-    it('"New shipment" opens the form for the signed-in shop', async () => {
-      buttonWith('New shipment').click();
-      await fixture.whenStable();
-
-      expect(modal()?.textContent).toContain(
-        'For Shop A. All fields are required.',
-      );
-    });
-
-    it('cancelling closes the modal, and reopening starts with an empty form', async () => {
-      buttonWith('New shipment').click();
-      await fixture.whenStable();
-      const name = el.querySelector(
-        '#shipment-recipientName',
-      ) as HTMLInputElement;
-      name.value = 'Lena';
-      name.dispatchEvent(new Event('input'));
-
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      await fixture.whenStable();
-      expect(modal()).toBeNull();
-
-      buttonWith('New shipment').click();
-      await fixture.whenStable();
-      expect(
-        (el.querySelector('#shipment-recipientName') as HTMLInputElement).value,
-      ).toBe('');
-    });
-
-    describe('after it is created', () => {
-      let writeText: jest.Mock;
-      const created = shipment(999, {
-        tracking_number: 'PT-100234',
-        recipient_name: 'Lena Hoffmann',
-      });
-
-      beforeEach(async () => {
-        writeText = jest.fn().mockResolvedValue(undefined);
-        Object.defineProperty(navigator, 'clipboard', {
-          value: { writeText },
-          configurable: true,
-        });
-
-        buttonWith('New shipment').click();
-        await fixture.whenStable();
-        const set = (id: string, value: string, event = 'input') => {
-          const input = el.querySelector(`#shipment-${id}`) as HTMLInputElement;
-          input.value = value;
-          input.dispatchEvent(new Event(event));
-        };
-        set('recipientName', 'Lena Hoffmann');
-        set('street', 'Leopoldstraße 42');
-        set('postalCode', '80802');
-        set('city', 'München');
-        set('country', 'DE', 'change');
-        set('weightKg', '2.4');
-        (el.querySelector('form') as HTMLFormElement).dispatchEvent(
-          new Event('submit', { cancelable: true }),
-        );
-        httpMock
-          .expectOne((r) => r.method === 'POST' && r.url === '/api/shipments')
-          .flush({ shipment: created });
-        await fixture.whenStable();
-      });
-
-      // Answers the reload that every creation triggers.
-      async function answerReload(): Promise<void> {
-        listRequest().flush({
-          ...listResponse(20, 138),
-          shipments: [created, ...listResponse(19).shipments],
-        });
-        await fixture.whenStable();
-      }
-
-      it('closes the modal and confirms with the tracking number', async () => {
-        expect(modal()).toBeNull();
-        expect(toast()?.textContent).toContain('Shipment created');
-        expect(toast()?.textContent).toContain('PT-100234');
-        await answerReload();
-      });
-
-      it('reloads the first page so the new shipment is in the list', async () => {
-        const req = listRequest();
-        expect(req.request.params.get('page')).toBe('1');
-        req.flush({
-          ...listResponse(20, 138),
-          shipments: [created, ...listResponse(19).shipments],
-        });
-        await fixture.whenStable();
-
-        expect(dataRows()[0].textContent).toContain('PT-100234');
-        expect(text()).toContain('Showing 1–20 of 138');
-      });
-
-      it('Copy puts the tracking number on the clipboard', async () => {
-        await answerReload();
-
-        (toast()?.querySelector('.copy') as HTMLElement).click();
-        await fixture.whenStable();
-
-        expect(writeText).toHaveBeenCalledWith('PT-100234');
-        expect(toast()?.querySelector('.copy')?.textContent).toContain(
-          'Copied',
-        );
-      });
-
-      it('opening the form again removes the old confirmation', async () => {
-        await answerReload();
-
-        buttonWith('New shipment').click();
-        await fixture.whenStable();
-
-        expect(modal()).not.toBeNull();
-        expect(toast()).toBeNull();
-      });
-
-      it('the toast can be dismissed', async () => {
-        await answerReload();
-
-        (
-          toast()?.querySelector('button[aria-label="Dismiss"]') as HTMLElement
-        ).click();
-        await fixture.whenStable();
-
-        expect(toast()).toBeNull();
-      });
     });
   });
 });

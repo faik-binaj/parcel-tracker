@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   CreateShipmentRequest,
+  ShipmentDetailResponse,
   ShipmentListQuery,
   ShipmentListResponse,
   ShipmentResponse,
@@ -15,6 +16,13 @@ export class ShipmentsApi {
 
   create(body: CreateShipmentRequest): Observable<ShipmentResponse> {
     return this.http.post<ShipmentResponse>(this.base, body);
+  }
+
+  // The API answers 404 for another shop's shipment exactly as for a missing one.
+  get(id: string): Observable<ShipmentDetailResponse> {
+    return this.http.get<ShipmentDetailResponse>(
+      `${this.base}/${encodeURIComponent(id)}`,
+    );
   }
 
   // Unset filters are left out of the URL: the API treats a missing parameter as "any".

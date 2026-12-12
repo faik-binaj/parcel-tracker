@@ -29,19 +29,3 @@
   margin-top: var(--space-4);
   overflow: hidden;
 }
-
-/* Toast content */
-.tracking {
-  font-family: var(--font-mono);
-}
-
-.copy {
-  margin-left: var(--space-3);
-  padding: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #a5b4fc;
-  background: none;
-  border: none;
-  cursor: pointer;
-}

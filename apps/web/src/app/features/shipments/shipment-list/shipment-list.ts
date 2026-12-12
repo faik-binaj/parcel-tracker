@@ -3,22 +3,17 @@ import {
   Component,
   computed,
   inject,
-  signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { Button } from '../../../components/button/button';
 import { Card } from '../../../components/card/card';
 import { EmptyState } from '../../../components/empty-state/empty-state';
 import { Pagination } from '../../../components/pagination/pagination';
-import { Toast } from '../../../components/toast/toast';
 import { AuthService } from '../../../core/auth/auth';
-import { Shipment } from '../../../core/models/shipment';
 import { STATUS_META } from '../../../core/models/shipment-status';
-import { TopBar } from '../../../layout/top-bar/top-bar';
 import { ShipmentFilters } from '../components/shipment-filters/shipment-filters';
 import { ShipmentsTable } from '../components/shipments-table/shipments-table';
-import { CreateShipmentModal } from '../create-shipment-modal/create-shipment-modal';
+import { CreateShipmentDialog } from '../create-shipment-dialog';
 import { PAGE_SIZE, ShipmentListStore } from './shipment-list.store';
 
 // The page only wires things together: state lives in the store, markup in the child components.
@@ -30,11 +25,8 @@ import { PAGE_SIZE, ShipmentListStore } from './shipment-list.store';
     Card,
     EmptyState,
     Pagination,
-    Toast,
-    TopBar,
     ShipmentFilters,
     ShipmentsTable,
-    CreateShipmentModal,
   ],
   providers: [ShipmentListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,12 +36,9 @@ import { PAGE_SIZE, ShipmentListStore } from './shipment-list.store';
 export class ShipmentList {
   protected readonly auth = inject(AuthService);
   protected readonly store = inject(ShipmentListStore);
-  private readonly router = inject(Router);
+  protected readonly dialog = inject(CreateShipmentDialog);
 
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly creating = signal(false);
-  protected readonly createdShipment = signal<Shipment | null>(null);
-  protected readonly copied = signal(false);
 
   protected readonly resultCount = computed(() => {
     const total = this.store.total();
@@ -76,38 +65,5 @@ export class ShipmentList {
 
   constructor() {
     this.store.load();
-  }
-
-  // A confirmation for the previous shipment would be misleading next to a new form.
-  protected openCreate(): void {
-    this.createdShipment.set(null);
-    this.creating.set(true);
-  }
-
-  protected onCreated(shipment: Shipment): void {
-    this.creating.set(false);
-    this.copied.set(false);
-    this.createdShipment.set(shipment);
-    // The list is newest first, so the new shipment is at the top of page one.
-    this.store.loadFirstPage();
-  }
-
-  protected async copyTrackingNumber(): Promise<void> {
-    const shipment = this.createdShipment();
-    if (!shipment) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(shipment.tracking_number);
-      this.copied.set(true);
-    } catch {
-      // Clipboard access can be denied; the number stays visible to copy by hand.
-    }
-  }
-
-  // Switching shop is signing out and choosing again: there is one key per session.
-  protected logout(): void {
-    this.auth.logout();
-    this.router.navigate(['/login']);
   }
 }

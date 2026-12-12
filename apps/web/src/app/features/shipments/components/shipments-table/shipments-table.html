@@ -9,42 +9,64 @@
       <th scope="col">Status</th>
       <th scope="col">Created</th>
       <th scope="col">Last updated</th>
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
     </tr>
   </thead>
   <tbody>
-    @if (loading()) { @for (row of skeletonRows; track row) {
-    <tr class="placeholder">
-      <td><ui-skeleton width="110px" /></td>
-      <td><ui-skeleton width="140px" /></td>
-      <td><ui-skeleton width="84px" height="18px" /></td>
-      <td><ui-skeleton width="80px" /></td>
-      <td><ui-skeleton width="120px" /></td>
-    </tr>
-    } } @else { @for (shipment of shipments(); track shipment.id) {
-    <tr>
-      <th scope="row" class="tracking">{{ shipment.tracking_number }}</th>
-      <td>
-        <span class="primary">{{ shipment.recipient_name }}</span>
-        <span class="secondary address"
-          >{{ addressLine(shipment.address) }}</span
-        >
-      </td>
-      <td><app-status-badge [status]="shipment.status" /></td>
-      <td>
-        <span class="primary"
-          >{{ shipment.created_at | date: 'dd MMM y' }}</span
-        >
-        <span class="secondary">{{ shipment.created_at | date: 'HH:mm' }}</span>
-      </td>
-      <td>
-        <span class="primary"
-          >{{ shipment.status_occurred_at | relativeTime: now() }}</span
-        >
-        <span class="secondary"
-          >{{ shipment.status_occurred_at | date: 'dd MMM, HH:mm' }}</span
-        >
-      </td>
-    </tr>
-    } }
+    @if (loading()) {
+      @for (row of skeletonRows; track row) {
+        <tr class="placeholder">
+          <td><ui-skeleton width="110px" /></td>
+          <td><ui-skeleton width="140px" /></td>
+          <td><ui-skeleton width="84px" height="18px" /></td>
+          <td><ui-skeleton width="80px" /></td>
+          <td><ui-skeleton width="120px" /></td>
+          <td><ui-skeleton width="64px" height="18px" /></td>
+        </tr>
+      }
+    } @else {
+      @for (shipment of shipments(); track shipment.id) {
+        <tr>
+          <th scope="row" class="tracking">
+            <a [routerLink]="['/shipments', shipment.id]">{{
+              shipment.tracking_number
+            }}</a>
+          </th>
+          <td>
+            <span class="primary">{{ shipment.recipient_name }}</span>
+            <span class="secondary address">{{
+              addressLine(shipment.address)
+            }}</span>
+          </td>
+          <td><app-status-badge [status]="shipment.status" /></td>
+          <td>
+            <span class="primary">{{
+              shipment.created_at | date: 'dd MMM y'
+            }}</span>
+            <span class="secondary">{{
+              shipment.created_at | date: 'HH:mm'
+            }}</span>
+          </td>
+          <td>
+            <span class="primary">{{
+              shipment.status_occurred_at | relativeTime: now()
+            }}</span>
+            <span class="secondary">{{
+              shipment.status_occurred_at | date: 'dd MMM, HH:mm'
+            }}</span>
+          </td>
+          <td class="actions">
+            <a
+              class="view"
+              [routerLink]="['/shipments', shipment.id]"
+              [attr.aria-label]="'View shipment ' + shipment.tracking_number"
+            >
+              <lucide-icon name="eye" [size]="14"></lucide-icon>
+              View
+            </a>
+          </td>
+        </tr>
+      }
+    }
   </tbody>
 </table>

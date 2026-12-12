@@ -48,3 +48,22 @@ export interface ShipmentListQuery {
   page: number;
   pageSize: number;
 }
+
+// One carrier update. received_at differs from occurred_at because events can arrive late.
+export interface ShipmentEvent {
+  id: string;
+  event_id: string;
+  status: ShipmentStatus;
+  location: string;
+  occurred_at: string;
+  received_at: string;
+}
+
+// A shipment with its history, oldest first.
+export interface ShipmentDetail extends Shipment {
+  events: ShipmentEvent[];
+}
+
+export interface ShipmentDetailResponse {
+  shipment: ShipmentDetail;
+}
