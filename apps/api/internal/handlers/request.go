@@ -6,7 +6,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
+
+	"github.com/faikbinaj/parcel-tracker/api/internal/validators"
 )
 
 // Caps request bodies so a client cannot exhaust memory with a huge payload.
@@ -56,4 +61,34 @@ func readJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 		return errors.New("body must only contain a single JSON value")
 	}
 	return nil
+}
+
+// The id column is a uuid: anything else would make PostgreSQL error, turning a bad URL into a 500.
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+func readIDParam(r *http.Request) (string, bool) {
+	id := r.PathValue("id")
+	return id, uuidPattern.MatchString(id)
+}
+
+func readString(qs url.Values, key, defaultValue string) string {
+	s := strings.TrimSpace(qs.Get(key))
+	if s == "" {
+		return defaultValue
+	}
+	return s
+}
+
+// readInt records a validation error instead of failing, so all bad query parameters are reported together.
+func readInt(qs url.Values, key string, defaultValue int, v *validators.Validator) int {
+	s := strings.TrimSpace(qs.Get(key))
+	if s == "" {
+		return defaultValue
+	}
+	i, err := strconv.Atoi(s)
+	if err != nil {
+		v.AddError(key, "must be an integer value")
+		return defaultValue
+	}
+	return i
 }

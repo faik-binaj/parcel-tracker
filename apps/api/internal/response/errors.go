@@ -23,6 +23,11 @@ func (w Writer) ServerError(rw http.ResponseWriter, r *http.Request, err error) 
 	w.Error(rw, r, http.StatusInternalServerError, "the server encountered a problem and could not process your request")
 }
 
+// NotFound is also the answer for another shop's resource, so its existence is never revealed.
+func (w Writer) NotFound(rw http.ResponseWriter, r *http.Request) {
+	w.Error(rw, r, http.StatusNotFound, "the requested resource could not be found")
+}
+
 // BadRequest is for a body that could not be read at all; field problems use FailedValidation.
 func (w Writer) BadRequest(rw http.ResponseWriter, r *http.Request, err error) {
 	w.Error(rw, r, http.StatusBadRequest, err.Error())

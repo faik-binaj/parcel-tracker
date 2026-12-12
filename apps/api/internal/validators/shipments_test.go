@@ -91,3 +91,41 @@ func TestValidator(t *testing.T) {
 		assert.False(t, PermittedValue("LOST", repositories.ValidStatuses...))
 	})
 }
+
+func TestValidateShipmentFilters(t *testing.T) {
+	valid := repositories.ShipmentFilters{Page: 1, PageSize: 20}
+
+	tests := []struct {
+		name   string
+		mutate func(*repositories.ShipmentFilters)
+		field  string // empty means the filters must be valid
+		want   string
+	}{
+		{"defaults", func(f *repositories.ShipmentFilters) {}, "", ""},
+		{"every status is accepted", func(f *repositories.ShipmentFilters) { f.Status = repositories.StatusOutForDelivery }, "", ""},
+		{"unknown status", func(f *repositories.ShipmentFilters) { f.Status = "LOST" }, "status", "must be a valid shipment status"},
+		{"search at the limit", func(f *repositories.ShipmentFilters) { f.Search = strings.Repeat("9", 50) }, "", ""},
+		{"search over the limit", func(f *repositories.ShipmentFilters) { f.Search = strings.Repeat("9", 51) }, "search", "must not exceed 50 bytes"},
+		{"page zero", func(f *repositories.ShipmentFilters) { f.Page = 0 }, "page", "must be greater than zero"},
+		{"largest page", func(f *repositories.ShipmentFilters) { f.Page = 1_000_000 }, "", ""},
+		{"page over the limit", func(f *repositories.ShipmentFilters) { f.Page = 1_000_001 }, "page", "must be a maximum of 1 million"},
+		{"page size zero", func(f *repositories.ShipmentFilters) { f.PageSize = 0 }, "page_size", "must be greater than zero"},
+		{"largest page size", func(f *repositories.ShipmentFilters) { f.PageSize = 100 }, "", ""},
+		{"page size over the limit", func(f *repositories.ShipmentFilters) { f.PageSize = 101 }, "page_size", "must be a maximum of 100"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := valid
+			tt.mutate(&f)
+			v := New()
+
+			ValidateShipmentFilters(v, f)
+
+			if tt.field == "" {
+				assert.True(t, v.Valid(), "unexpected errors: %v", v.Errors)
+				return
+			}
+			assert.Equal(t, map[string]string{tt.field: tt.want}, v.Errors)
+		})
+	}
+}

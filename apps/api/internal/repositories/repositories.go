@@ -19,6 +19,8 @@ type UserStore interface {
 // ShipmentStore is an interface so handler tests can use an in-memory fake.
 type ShipmentStore interface {
 	Insert(ctx context.Context, userID string, s *Shipment) error
+	Get(ctx context.Context, userID, id string) (*ShipmentDetail, error)
+	List(ctx context.Context, userID string, f ShipmentFilters) ([]*Shipment, int, error)
 }
 
 // Repositories is the single DB access point, built once in main and injected.

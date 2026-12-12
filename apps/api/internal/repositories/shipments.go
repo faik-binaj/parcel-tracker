@@ -2,8 +2,11 @@ package repositories
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -33,6 +36,12 @@ type Shipment struct {
 	CreatedAt        time.Time `json:"created_at"`
 }
 
+// ShipmentDetail adds the history; Events is never nil so a new shipment serialises as "events": [].
+type ShipmentDetail struct {
+	Shipment
+	Events []*Event `json:"events"`
+}
+
 type ShipmentRepository struct {
 	DB *pgxpool.Pool
 }
@@ -48,4 +57,100 @@ func (m ShipmentRepository) Insert(ctx context.Context, userID string, s *Shipme
 		 RETURNING id, tracking_number, weight_kg, status, status_occurred_at, created_at`,
 		userID, s.RecipientName, s.Address, s.WeightKg,
 	).Scan(&s.ID, &s.TrackingNumber, &s.WeightKg, &s.Status, &s.StatusOccurredAt, &s.CreatedAt)
+}
+
+// Get filters by owner in SQL, so another shop's id matches no row and looks exactly like a missing one.
+func (m ShipmentRepository) Get(ctx context.Context, userID, id string) (*ShipmentDetail, error) {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+
+	d := ShipmentDetail{Events: []*Event{}}
+	err := m.DB.QueryRow(ctx,
+		`SELECT id, tracking_number, recipient_name, address, weight_kg,
+		        status, status_occurred_at, created_at
+		 FROM shipments
+		 WHERE id = $1 AND user_id = $2`, id, userID,
+	).Scan(&d.ID, &d.TrackingNumber, &d.RecipientName, &d.Address, &d.WeightKg,
+		&d.Status, &d.StatusOccurredAt, &d.CreatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrRecordNotFound
+		}
+		return nil, err
+	}
+
+	// received_at breaks ties so two events with the same occurred_at keep a stable order.
+	rows, err := m.DB.Query(ctx,
+		`SELECT id, event_id, status, location, occurred_at, received_at
+		 FROM events
+		 WHERE shipment_id = $1
+		 ORDER BY occurred_at ASC, received_at ASC, id ASC`, d.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var e Event
+		if err := rows.Scan(&e.ID, &e.EventID, &e.Status, &e.Location, &e.OccurredAt, &e.ReceivedAt); err != nil {
+			return nil, err
+		}
+		d.Events = append(d.Events, &e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return &d, nil
+}
+
+// likeEscaper makes a search term literal, so "%" or "_" typed by a user cannot match everything.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+const shipmentListWhere = `
+	WHERE user_id = $1
+	  AND ($2 = '' OR status = $2)
+	  AND ($3 = '' OR tracking_number ILIKE '%' || $3 || '%')`
+
+// List counts separately from the page query, so a page past the end still reports the real total.
+func (m ShipmentRepository) List(ctx context.Context, userID string, f ShipmentFilters) ([]*Shipment, int, error) {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+
+	search := likeEscaper.Replace(f.Search)
+
+	var total int
+	err := m.DB.QueryRow(ctx,
+		`SELECT count(*) FROM shipments`+shipmentListWhere,
+		userID, f.Status, search,
+	).Scan(&total)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// id breaks ties so shipments created in the same instant do not swap places between pages.
+	rows, err := m.DB.Query(ctx,
+		`SELECT id, tracking_number, recipient_name, address, weight_kg,
+		        status, status_occurred_at, created_at
+		 FROM shipments`+shipmentListWhere+`
+		 ORDER BY created_at DESC, id DESC
+		 LIMIT $4 OFFSET $5`,
+		userID, f.Status, search, f.limit(), f.offset())
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	shipments := []*Shipment{}
+	for rows.Next() {
+		var s Shipment
+		if err := rows.Scan(&s.ID, &s.TrackingNumber, &s.RecipientName, &s.Address, &s.WeightKg,
+			&s.Status, &s.StatusOccurredAt, &s.CreatedAt); err != nil {
+			return nil, 0, err
+		}
+		shipments = append(shipments, &s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	return shipments, total, nil
 }

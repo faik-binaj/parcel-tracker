@@ -82,6 +82,43 @@ type InsertedShipment struct {
 type FakeShipments struct {
 	Inserted []InsertedShipment
 	Err      error
+
+	// Details are the shipments Get can return, keyed by owner then shipment id.
+	Details map[string]map[string]*repositories.ShipmentDetail
+
+	// ListResult and ListTotal are returned by List; ListCalls records what it was asked for.
+	ListResult []*repositories.Shipment
+	ListTotal  int
+	ListCalls  []ListCall
+}
+
+// ListCall keeps the owner and filters of one List call so tests can check what reached the store.
+type ListCall struct {
+	UserID  string
+	Filters repositories.ShipmentFilters
+}
+
+// Get looks up by owner first, mirroring the SQL: another shop's id is simply not found.
+func (f *FakeShipments) Get(_ context.Context, userID, id string) (*repositories.ShipmentDetail, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	d, ok := f.Details[userID][id]
+	if !ok {
+		return nil, repositories.ErrRecordNotFound
+	}
+	return d, nil
+}
+
+func (f *FakeShipments) List(_ context.Context, userID string, filters repositories.ShipmentFilters) ([]*repositories.Shipment, int, error) {
+	f.ListCalls = append(f.ListCalls, ListCall{UserID: userID, Filters: filters})
+	if f.Err != nil {
+		return nil, 0, f.Err
+	}
+	if f.ListResult == nil {
+		return []*repositories.Shipment{}, f.ListTotal, nil
+	}
+	return f.ListResult, f.ListTotal, nil
 }
 
 func (f *FakeShipments) Insert(_ context.Context, userID string, s *repositories.Shipment) error {

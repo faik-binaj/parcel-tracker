@@ -6,7 +6,7 @@ info:
   description: >
     Backend for the Parcel Tracker take-home. The spec is maintained incrementally
     alongside the commit history: it currently documents authentication, health and
-    creating a shipment. Listing, detail and the carrier webhook are added in later commits.
+    the shipment endpoints. The carrier webhook is added in a later commit.
 
 servers:
   - url: http://localhost:8080
@@ -64,6 +64,45 @@ paths:
           $ref: '#/components/responses/Unauthorized'
 
   /api/shipments:
+    get:
+      tags: [Shipments]
+      summary: List your shipments
+      description: >
+        Returns the authenticated shop's shipments, newest first. Filters combine;
+        an empty result is `shipments: []` with `total_records: 0`.
+      parameters:
+        - name: status
+          in: query
+          description: Only shipments with this current status.
+          schema: { $ref: '#/components/schemas/ShipmentStatus' }
+        - name: search
+          in: query
+          description: Case-insensitive match on any part of the tracking number.
+          schema: { type: string, maxLength: 50 }
+          example: PT-1002
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: One page of shipments and the paging metadata.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentList' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: A query parameter is invalid; `error` maps each parameter to its message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error:
+                  status: must be a valid shipment status
+                  page_size: must be a maximum of 100
     post:
       tags: [Shipments]
       summary: Create a shipment
@@ -117,6 +156,34 @@ paths:
                 error:
                   recipient_name: must be provided
                   weight_kg: must be greater than zero
+
+  /api/shipments/{id}:
+    get:
+      tags: [Shipments]
+      summary: Get one shipment with its event history
+      description: >
+        Returns the shipment and all its carrier events, oldest first. A shipment that
+        belongs to another shop is reported exactly like one that does not exist (404).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The shipment and its events.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentDetailEnvelope' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: No shipment with this id belongs to the authenticated shop.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: the requested resource could not be found
 
 components:
   securitySchemes:
@@ -191,6 +258,53 @@ components:
       required: [shipment]
       properties:
         shipment: { $ref: '#/components/schemas/Shipment' }
+
+    Event:
+      type: object
+      required: [id, event_id, status, location, occurred_at, received_at]
+      properties:
+        id: { type: string, format: uuid }
+        event_id: { type: string, description: The carrier's event id., example: evt_7f3a91 }
+        status: { $ref: '#/components/schemas/ShipmentStatus' }
+        location: { type: string, example: Tirana Hub }
+        occurred_at: { type: string, format: date-time, description: When it happened. }
+        received_at: { type: string, format: date-time, description: When the carrier told us. }
+
+    ShipmentDetail:
+      allOf:
+        - $ref: '#/components/schemas/Shipment'
+        - type: object
+          required: [events]
+          properties:
+            events:
+              type: array
+              description: Oldest first by `occurred_at`.
+              items: { $ref: '#/components/schemas/Event' }
+
+    ShipmentDetailEnvelope:
+      type: object
+      required: [shipment]
+      properties:
+        shipment: { $ref: '#/components/schemas/ShipmentDetail' }
+
+    Metadata:
+      type: object
+      required: [current_page, page_size, first_page, last_page, total_records]
+      properties:
+        current_page: { type: integer, example: 1 }
+        page_size: { type: integer, example: 20 }
+        first_page: { type: integer, example: 1 }
+        last_page: { type: integer, example: 7 }
+        total_records: { type: integer, example: 137 }
+
+    ShipmentList:
+      type: object
+      required: [shipments, metadata]
+      properties:
+        shipments:
+          type: array
+          items: { $ref: '#/components/schemas/Shipment' }
+        metadata: { $ref: '#/components/schemas/Metadata' }
 
     Error:
       type: object

@@ -21,3 +21,20 @@ func ValidateShipment(v *Validator, s *repositories.Shipment) {
 	v.Check(s.WeightKg >= minWeightKg, "weight_kg", "must be at least 0.001 kg")
 	v.Check(s.WeightKg <= maxWeightKg, "weight_kg", "must not exceed 1000 kg")
 }
+
+const (
+	maxPage        = 1_000_000
+	maxPageSize    = 100
+	maxSearchBytes = 50
+)
+
+func ValidateShipmentFilters(v *Validator, f repositories.ShipmentFilters) {
+	v.Check(f.Status == "" || PermittedValue(f.Status, repositories.ValidStatuses...), "status", "must be a valid shipment status")
+	v.Check(len(f.Search) <= maxSearchBytes, "search", "must not exceed 50 bytes")
+
+	v.Check(f.Page > 0, "page", "must be greater than zero")
+	// Caps OFFSET, which PostgreSQL has to scan past: an unbounded page is a cheap way to load the database.
+	v.Check(f.Page <= maxPage, "page", "must be a maximum of 1 million")
+	v.Check(f.PageSize > 0, "page_size", "must be greater than zero")
+	v.Check(f.PageSize <= maxPageSize, "page_size", "must be a maximum of 100")
+}

@@ -122,6 +122,7 @@ func TestDocs(t *testing.T) {
 		assert.Contains(t, rec.Body.String(), "/api/me:")
 		assert.Contains(t, rec.Body.String(), "/healthz:")
 		assert.Contains(t, rec.Body.String(), "/api/shipments:")
+		assert.Contains(t, rec.Body.String(), "/api/shipments/{id}:")
 	})
 
 	t.Run("serves Swagger UI pointed at the local spec", func(t *testing.T) {
