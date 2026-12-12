@@ -44,6 +44,28 @@ paths:
                 environment: development
                 version: 1.0.0
 
+  /metrics:
+    get:
+      tags: [System]
+      summary: Request counts and latency
+      description: >
+        Counters since the server started: requests received, responses sent (in total and per status code),
+        and time spent handling them. No authentication required; it exposes no shipment data.
+      security: []
+      responses:
+        '200':
+          description: The current counters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetricsEnvelope' }
+              example:
+                metrics:
+                  total_requests_received: 1284
+                  total_responses_sent: 1283
+                  total_responses_sent_by_status: { '200': 1190, '401': 12, '404': 79, '422': 2 }
+                  total_processing_time_ms: 5136.4
+                  average_latency_ms: 4.003
+
   /api/me:
     get:
       tags: [Auth]
@@ -301,6 +323,22 @@ components:
             `applied`: stored, and it is now the shipment's status.
             `recorded`: stored in the history only (it arrived late, or the shipment is already delivered).
             `duplicate`: this `eventId` was already stored; nothing changed.
+    MetricsEnvelope:
+      type: object
+      required: [metrics]
+      properties:
+        metrics:
+          type: object
+          required: [total_requests_received, total_responses_sent, total_responses_sent_by_status, total_processing_time_ms, average_latency_ms]
+          properties:
+            total_requests_received: { type: integer }
+            total_responses_sent: { type: integer, description: One less than received while this request itself is being answered. }
+            total_responses_sent_by_status:
+              type: object
+              additionalProperties: { type: integer }
+              description: Responses per HTTP status code.
+            total_processing_time_ms: { type: number }
+            average_latency_ms: { type: number, description: Total processing time divided by responses sent. }
     Health:
       type: object
       required: [status, environment, version]

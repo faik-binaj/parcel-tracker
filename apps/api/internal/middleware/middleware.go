@@ -13,6 +13,7 @@ type Middleware struct {
 	logger   *slog.Logger
 	users    repositories.UserStore
 	response response.Writer
+	metrics  *metrics
 }
 
 func New(logger *slog.Logger, users repositories.UserStore) *Middleware {
@@ -20,5 +21,6 @@ func New(logger *slog.Logger, users repositories.UserStore) *Middleware {
 		logger:   logger,
 		users:    users,
 		response: response.Writer{Logger: logger},
+		metrics:  &metrics{byStatus: make(map[int]int64)},
 	}
 }

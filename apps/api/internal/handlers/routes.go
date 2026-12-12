@@ -7,6 +7,7 @@ func (h *Handlers) Routes() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", h.Healthcheck)
+	mux.HandleFunc("GET /metrics", h.Metrics)
 
 	mux.HandleFunc("GET /openapi.yaml", h.OpenAPISpec)
 	mux.HandleFunc("GET /docs", h.SwaggerUI)
@@ -19,8 +20,8 @@ func (h *Handlers) Routes() http.Handler {
 
 	mux.HandleFunc("POST /webhooks/carrier", h.ReceiveCarrierEvent)
 
-	// recover → log → authenticate → routes
-	return h.middleware.RecoverPanic(h.middleware.LogRequest(h.middleware.Authenticate(h.jsonErrors(mux))))
+	// metrics → recover → log → authenticate → routes
+	return h.middleware.RecordMetrics(h.middleware.RecoverPanic(h.middleware.LogRequest(h.middleware.Authenticate(h.jsonErrors(mux)))))
 }
 
 // jsonErrors replaces the mux's plain-text 404 and 405 with the JSON shape every other error has.

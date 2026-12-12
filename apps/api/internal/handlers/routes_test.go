@@ -185,3 +185,32 @@ func TestRoutes_KnownRoutesAreUntouched(t *testing.T) {
 	assert.Equal(t, http.StatusOK, do(t, h, http.MethodHead, "/healthz", "").Code)
 	assert.Equal(t, http.StatusOK, do(t, h, http.MethodGet, "/api/me", "Bearer "+testsupport.ShopAKey).Code)
 }
+
+func TestMetrics_IsPublicAndCountsRequests(t *testing.T) {
+	h := newTestHandlers()
+	routes := h.Routes()
+	call := func(method, target, auth string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, target, nil)
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		rec := httptest.NewRecorder()
+		routes.ServeHTTP(rec, req)
+		return rec
+	}
+	call(http.MethodGet, "/healthz", "")
+	call(http.MethodGet, "/api/me", "Bearer "+testsupport.ShopAKey)
+	call(http.MethodGet, "/api/me", "")
+	call(http.MethodGet, "/nope", "")
+
+	rec := call(http.MethodGet, "/metrics", "")
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	metrics := testsupport.DecodeJSON(t, rec)["metrics"].(map[string]any)
+	// The request for the metrics is itself received, but not yet answered, when the numbers are read.
+	assert.EqualValues(t, 5, metrics["total_requests_received"])
+	assert.EqualValues(t, 4, metrics["total_responses_sent"])
+	assert.Equal(t, map[string]any{"200": 2.0, "401": 1.0, "404": 1.0}, metrics["total_responses_sent_by_status"])
+	assert.Contains(t, metrics, "average_latency_ms")
+	assert.Contains(t, metrics, "total_processing_time_ms")
+}
