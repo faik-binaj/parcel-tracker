@@ -1,4 +1,4 @@
-package main
+package handlers
 
 import (
 	"net/http"
@@ -6,15 +6,15 @@ import (
 	"github.com/faikbinaj/parcel-tracker/api/internal/openapi"
 )
 
-// openapiSpecHandler serves the raw OpenAPI document (source of truth, reviewable in Git).
-func (app *application) openapiSpecHandler(w http.ResponseWriter, r *http.Request) {
+// OpenAPISpec serves the raw OpenAPI document (source of truth, reviewable in Git).
+func (h *Handlers) OpenAPISpec(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/yaml")
 	_, _ = w.Write(openapi.Spec)
 }
 
-// swaggerUIHandler renders Swagger UI against /openapi.yaml. The UI assets are loaded
+// SwaggerUI renders Swagger UI against /openapi.yaml. The UI assets are loaded
 // from a CDN, so this page needs network access; the spec itself is served locally.
-func (app *application) swaggerUIHandler(w http.ResponseWriter, r *http.Request) {
+func (h *Handlers) SwaggerUI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write(swaggerUIPage)
 }

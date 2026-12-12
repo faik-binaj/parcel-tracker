@@ -1,4 +1,4 @@
-package data
+package repositories
 
 import (
 	"context"
@@ -22,12 +22,12 @@ var AnonymousUser = &User{}
 
 func (u *User) IsAnonymous() bool { return u == AnonymousUser }
 
-type UserModel struct {
+type UserRepository struct {
 	DB *pgxpool.Pool
 }
 
 // GetForAPIKey finds the user owning a plaintext key, matched by SHA-256 hash.
-func (m UserModel) GetForAPIKey(ctx context.Context, key string) (*User, error) {
+func (m UserRepository) GetForAPIKey(ctx context.Context, key string) (*User, error) {
 	sum := sha256.Sum256([]byte(key))
 	hashHex := hex.EncodeToString(sum[:])
 

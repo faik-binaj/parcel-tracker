@@ -1,0 +1,71 @@
+// Package testsupport holds the fakes and helpers shared by the HTTP-layer tests.
+package testsupport
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/faikbinaj/parcel-tracker/api/internal/repositories"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	ShopAKey = "key_shop_a_test"
+	ShopBKey = "key_shop_b_test"
+
+	ShopAID = "11111111-1111-1111-1111-111111111111"
+	ShopBID = "22222222-2222-2222-2222-222222222222"
+)
+
+// FakeUsers is an in-memory repositories.UserStore keyed by plaintext API key.
+// Setting Err makes every lookup fail, which stands in for a database outage.
+type FakeUsers struct {
+	ByKey map[string]*repositories.User
+	Err   error
+	Calls int
+}
+
+func (f *FakeUsers) GetForAPIKey(_ context.Context, key string) (*repositories.User, error) {
+	f.Calls++
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	user, ok := f.ByKey[key]
+	if !ok {
+		return nil, repositories.ErrRecordNotFound
+	}
+	return user, nil
+}
+
+// NewFakeUsers returns a store seeded with shop-a and shop-b.
+func NewFakeUsers() *FakeUsers {
+	return &FakeUsers{ByKey: map[string]*repositories.User{
+		ShopAKey: {ID: ShopAID, Name: "shop-a"},
+		ShopBKey: {ID: ShopBID, Name: "shop-b"},
+	}}
+}
+
+// DiscardLogger keeps test output free of request and error logs.
+func DiscardLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
+func DecodeJSON(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
+	t.Helper()
+	require.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	return body
+}
+
+// ErrorMessage returns the "error" field every error response must carry.
+func ErrorMessage(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	msg, ok := DecodeJSON(t, rec)["error"].(string)
+	require.True(t, ok, "error response must have a string \"error\" field, got %s", rec.Body.String())
+	return msg
+}

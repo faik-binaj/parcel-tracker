@@ -8,7 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/faikbinaj/parcel-tracker/api/internal/data"
+	"github.com/faikbinaj/parcel-tracker/api/internal/handlers"
+	"github.com/faikbinaj/parcel-tracker/api/internal/lifecycle"
+	"github.com/faikbinaj/parcel-tracker/api/internal/middleware"
+	"github.com/faikbinaj/parcel-tracker/api/internal/repositories"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -29,15 +32,6 @@ type config struct {
 	}
 }
 
-// application is the dependency-injection container shared by every handler and
-// middleware, avoiding package-level globals.
-type application struct {
-	config config
-	logger *slog.Logger
-	models data.Models
-	wg     sync.WaitGroup // tracks background goroutines for graceful shutdown
-}
-
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	cfg := loadConfig()
@@ -50,12 +44,16 @@ func main() {
 	defer db.Close()
 	logger.Info("database connection pool established")
 
-	app := &application{
-		config: cfg,
-		logger: logger,
-		models: data.NewModels(db),
-	}
-	if err := app.serve(); err != nil {
+	// Dependencies are wired here once and injected, so no package holds globals.
+	repos := repositories.New(db)
+	mw := middleware.New(logger, repos.Users)
+	h := handlers.New(logger, mw, cfg.env, version)
+
+	// wg tracks background goroutines so shutdown can wait for them.
+	var wg sync.WaitGroup
+
+	logger.Info("starting api", "env", cfg.env, "version", version)
+	if err := lifecycle.Serve(logger, cfg.port, h.Routes(), &wg); err != nil {
 		logger.Error("server error", "err", err)
 		os.Exit(1)
 	}

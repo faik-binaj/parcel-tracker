@@ -7,7 +7,9 @@
   "targets": {
     "preflight": {
       "executor": "nx:run-commands",
-      "options": { "command": "bash tools/preflight.sh" }
+      "options": {
+        "command": "bash tools/preflight.sh"
+      }
     },
     "build": {
       "executor": "nx:run-commands",
@@ -20,17 +22,33 @@
     },
     "serve": {
       "executor": "nx:run-commands",
-      "options": { "command": "go run ./cmd/api", "cwd": "apps/api" }
+      "options": {
+        "command": "go run ./cmd/api",
+        "cwd": "apps/api"
+      }
     },
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
-      "options": { "command": "go test ./...", "cwd": "apps/api" }
+      "options": {
+        "command": "go test ./...",
+        "cwd": "apps/api"
+      }
     },
     "lint": {
       "executor": "nx:run-commands",
       "cache": true,
-      "options": { "command": "golangci-lint run ./...", "cwd": "apps/api" }
+      "options": {
+        "command": "golangci-lint run ./...",
+        "cwd": "apps/api"
+      }
+    },
+    "test-integration": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test -count=1 -run Integration ./...",
+        "cwd": "apps/api"
+      }
     }
   }
 }

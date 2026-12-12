@@ -1,0 +1,120 @@
+package handlers
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/faikbinaj/parcel-tracker/api/internal/middleware"
+	"github.com/faikbinaj/parcel-tracker/api/internal/testsupport"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const testVersion = "9.9.9-test"
+
+func newTestHandlers() *Handlers {
+	logger := testsupport.DiscardLogger()
+	mw := middleware.New(logger, testsupport.NewFakeUsers())
+	return New(logger, mw, "test", testVersion)
+}
+
+// do sends a request through the full middleware chain and returns the recorded response.
+func do(t *testing.T, h *Handlers, method, target, authorization string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, target, nil)
+	if authorization != "" {
+		req.Header.Set("Authorization", authorization)
+	}
+	rec := httptest.NewRecorder()
+	h.Routes().ServeHTTP(rec, req)
+	return rec
+}
+
+func TestHealthcheck_IsPublic(t *testing.T) {
+	h := newTestHandlers()
+
+	rec := do(t, h, http.MethodGet, "/healthz", "")
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	body := testsupport.DecodeJSON(t, rec)
+	assert.Equal(t, "available", body["status"])
+	assert.Equal(t, "test", body["environment"])
+	assert.Equal(t, testVersion, body["version"])
+}
+
+func TestShowCurrentUser(t *testing.T) {
+	t.Run("returns the shop that owns the key", func(t *testing.T) {
+		h := newTestHandlers()
+
+		rec := do(t, h, http.MethodGet, "/api/me", "Bearer "+testsupport.ShopAKey)
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		user, ok := testsupport.DecodeJSON(t, rec)["user"].(map[string]any)
+		require.True(t, ok, "response must wrap the user in a \"user\" envelope")
+		assert.Equal(t, "shop-a", user["name"])
+		assert.Equal(t, testsupport.ShopAID, user["id"])
+		assert.Contains(t, user, "created_at")
+	})
+
+	// Each key resolves to its own shop: this is the base of user separation.
+	t.Run("a different key resolves to a different shop", func(t *testing.T) {
+		h := newTestHandlers()
+
+		rec := do(t, h, http.MethodGet, "/api/me", "Bearer "+testsupport.ShopBKey)
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		user := testsupport.DecodeJSON(t, rec)["user"].(map[string]any)
+		assert.Equal(t, "shop-b", user["name"])
+	})
+
+	t.Run("no key returns 401", func(t *testing.T) {
+		h := newTestHandlers()
+
+		rec := do(t, h, http.MethodGet, "/api/me", "")
+
+		assert.Equal(t, http.StatusUnauthorized, rec.Code)
+		assert.NotEmpty(t, testsupport.ErrorMessage(t, rec))
+	})
+
+	t.Run("unknown key returns 401", func(t *testing.T) {
+		h := newTestHandlers()
+
+		rec := do(t, h, http.MethodGet, "/api/me", "Bearer nope")
+
+		assert.Equal(t, http.StatusUnauthorized, rec.Code)
+		assert.NotEmpty(t, testsupport.ErrorMessage(t, rec))
+	})
+
+	t.Run("wrong method is not allowed", func(t *testing.T) {
+		h := newTestHandlers()
+
+		rec := do(t, h, http.MethodPost, "/api/me", "Bearer "+testsupport.ShopAKey)
+
+		assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+	})
+}
+
+func TestDocs(t *testing.T) {
+	h := newTestHandlers()
+
+	t.Run("serves the embedded OpenAPI document", func(t *testing.T) {
+		rec := do(t, h, http.MethodGet, "/openapi.yaml", "")
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Equal(t, "application/yaml", rec.Header().Get("Content-Type"))
+		assert.Contains(t, rec.Body.String(), "openapi: 3.1.0")
+		// Guards against the spec drifting from the routes that actually exist.
+		assert.Contains(t, rec.Body.String(), "/api/me:")
+		assert.Contains(t, rec.Body.String(), "/healthz:")
+	})
+
+	t.Run("serves Swagger UI pointed at the local spec", func(t *testing.T) {
+		rec := do(t, h, http.MethodGet, "/docs", "")
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Contains(t, rec.Header().Get("Content-Type"), "text/html")
+		assert.Contains(t, rec.Body.String(), "url: '/openapi.yaml'")
+	})
+}

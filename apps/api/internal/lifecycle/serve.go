@@ -1,4 +1,5 @@
-package main
+// Package lifecycle starts the HTTP server and shuts it down gracefully.
+package lifecycle
 
 import (
 	"context"
@@ -8,21 +9,22 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 )
 
-// serve starts the HTTP server and blocks until a shutdown signal arrives. On
+// Serve starts the HTTP server and blocks until a shutdown signal arrives. On
 // SIGINT/SIGTERM it stops accepting connections, lets in-flight requests finish
-// up to a deadline, waits for background tasks, then returns.
-func (app *application) serve() error {
+// up to a deadline, waits for the background goroutines tracked by wg, then returns.
+func Serve(logger *slog.Logger, port int, handler http.Handler, wg *sync.WaitGroup) error {
 	srv := &http.Server{
-		Addr:         fmt.Sprintf(":%d", app.config.port),
-		Handler:      app.routes(),
+		Addr:         fmt.Sprintf(":%d", port),
+		Handler:      handler,
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
-		ErrorLog:     slog.NewLogLogger(app.logger.Handler(), slog.LevelError),
+		ErrorLog:     slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
 
 	// shutdownError relays any error from the shutdown goroutine to the main flow.
@@ -33,7 +35,7 @@ func (app *application) serve() error {
 		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 		s := <-quit
 
-		app.logger.Info("shutting down server", "signal", s.String())
+		logger.Info("shutting down server", "signal", s.String())
 
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
@@ -43,13 +45,13 @@ func (app *application) serve() error {
 			return
 		}
 
-		// Wait for background goroutines (app.wg) before reporting clean shutdown.
-		app.logger.Info("completing background tasks", "addr", srv.Addr)
-		app.wg.Wait()
+		// Wait for background goroutines before reporting clean shutdown.
+		logger.Info("completing background tasks", "addr", srv.Addr)
+		wg.Wait()
 		shutdownError <- nil
 	}()
 
-	app.logger.Info("starting server", "addr", srv.Addr, "env", app.config.env)
+	logger.Info("starting server", "addr", srv.Addr)
 
 	err := srv.ListenAndServe()
 	if !errors.Is(err, http.ErrServerClosed) {
@@ -61,6 +63,6 @@ func (app *application) serve() error {
 		return err
 	}
 
-	app.logger.Info("stopped server", "addr", srv.Addr)
+	logger.Info("stopped server", "addr", srv.Addr)
 	return nil
 }

@@ -1,0 +1,18 @@
+package handlers
+
+import "net/http"
+
+// Routes returns the full handler: every route wrapped in the shared middleware.
+func (h *Handlers) Routes() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /healthz", h.Healthcheck)
+
+	mux.HandleFunc("GET /openapi.yaml", h.OpenAPISpec)
+	mux.HandleFunc("GET /docs", h.SwaggerUI)
+
+	mux.HandleFunc("GET /api/me", h.middleware.RequireAuthenticatedUser(h.ShowCurrentUser))
+
+	// recover → log → authenticate → routes
+	return h.middleware.RecoverPanic(h.middleware.LogRequest(h.middleware.Authenticate(mux)))
+}

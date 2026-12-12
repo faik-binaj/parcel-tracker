@@ -1,0 +1,38 @@
+package response
+
+import "net/http"
+
+func (w Writer) logError(r *http.Request, err error) {
+	w.Logger.Error(err.Error(),
+		"method", r.Method,
+		"uri", r.URL.RequestURI(),
+	)
+}
+
+// Error writes a JSON error envelope, falling back to a bare 500 if the write fails.
+func (w Writer) Error(rw http.ResponseWriter, r *http.Request, status int, message any) {
+	if err := w.JSON(rw, status, Envelope{"error": message}, nil); err != nil {
+		w.logError(r, err)
+		rw.WriteHeader(http.StatusInternalServerError)
+	}
+}
+
+// ServerError logs the underlying error but hides its details from the client.
+func (w Writer) ServerError(rw http.ResponseWriter, r *http.Request, err error) {
+	w.logError(r, err)
+	w.Error(rw, r, http.StatusInternalServerError, "the server encountered a problem and could not process your request")
+}
+
+func (w Writer) InvalidCredentials(rw http.ResponseWriter, r *http.Request) {
+	w.Error(rw, r, http.StatusUnauthorized, "invalid or missing authentication credentials")
+}
+
+// InvalidAuthenticationToken sets WWW-Authenticate so the client knows the expected scheme.
+func (w Writer) InvalidAuthenticationToken(rw http.ResponseWriter, r *http.Request) {
+	rw.Header().Set("WWW-Authenticate", "Bearer")
+	w.Error(rw, r, http.StatusUnauthorized, "invalid or missing authentication token")
+}
+
+func (w Writer) AuthenticationRequired(rw http.ResponseWriter, r *http.Request) {
+	w.Error(rw, r, http.StatusUnauthorized, "you must be authenticated to access this resource")
+}
