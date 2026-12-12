@@ -1,7 +1,8 @@
 package repositories
 
 type ShipmentFilters struct {
-	Status   string
+	// Empty means any status.
+	Statuses []string
 	Search   string
 	Page     int
 	PageSize int

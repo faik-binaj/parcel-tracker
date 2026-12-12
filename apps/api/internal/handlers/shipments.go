@@ -55,7 +55,7 @@ func (h *Handlers) ListShipments(w http.ResponseWriter, r *http.Request) {
 	v := validators.New()
 	qs := r.URL.Query()
 	filters := repositories.ShipmentFilters{
-		Status:   readString(qs, "status", ""),
+		Statuses: readCSV(qs, "status"),
 		Search:   readString(qs, "search", ""),
 		Page:     readInt(qs, "page", 1, v),
 		PageSize: readInt(qs, "page_size", defaultPageSize, v),

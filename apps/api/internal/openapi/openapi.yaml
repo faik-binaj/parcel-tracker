@@ -73,8 +73,14 @@ paths:
       parameters:
         - name: status
           in: query
-          description: Only shipments with this current status.
-          schema: { $ref: '#/components/schemas/ShipmentStatus' }
+          description: >
+            Only shipments whose current status is one of these, comma-separated
+            (for example `IN_TRANSIT,EXCEPTION`). Leave out for any status.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/ShipmentStatus' }
         - name: search
           in: query
           description: Case-insensitive match on any part of the tracking number.

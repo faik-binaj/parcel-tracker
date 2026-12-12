@@ -151,15 +151,30 @@ func TestShipmentRepository_List_Integration(t *testing.T) {
 	})
 
 	t.Run("filters by status", func(t *testing.T) {
-		got, total, err := repo.List(ctx, shopA, ShipmentFilters{Status: StatusInTransit, Page: 1, PageSize: 20})
+		got, total, err := repo.List(ctx, shopA, ShipmentFilters{Statuses: []string{StatusInTransit}, Page: 1, PageSize: 20})
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, total)
 		assert.Equal(t, trackingNumbers([]*Shipment{a[3], a[1]}), trackingNumbers(got))
 	})
 
+	t.Run("filters by several statuses at once", func(t *testing.T) {
+		got, total, err := repo.List(ctx, shopA, ShipmentFilters{Statuses: []string{StatusException, StatusCreated}, Page: 1, PageSize: 20})
+
+		require.NoError(t, err)
+		assert.Equal(t, 2, total)
+		assert.Equal(t, trackingNumbers([]*Shipment{a[4], a[2]}), trackingNumbers(got))
+	})
+
+	t.Run("an empty status list means any status", func(t *testing.T) {
+		_, total, err := repo.List(ctx, shopA, ShipmentFilters{Statuses: []string{}, Page: 1, PageSize: 20})
+
+		require.NoError(t, err)
+		assert.Equal(t, 5, total)
+	})
+
 	t.Run("a status with no shipments gives an empty, non-nil list", func(t *testing.T) {
-		got, total, err := repo.List(ctx, shopA, ShipmentFilters{Status: StatusOutForDelivery, Page: 1, PageSize: 20})
+		got, total, err := repo.List(ctx, shopA, ShipmentFilters{Statuses: []string{StatusOutForDelivery}, Page: 1, PageSize: 20})
 
 		require.NoError(t, err)
 		assert.Equal(t, 0, total)
@@ -208,12 +223,12 @@ func TestShipmentRepository_List_Integration(t *testing.T) {
 	})
 
 	t.Run("status and search combine", func(t *testing.T) {
-		got, total, err := repo.List(ctx, shopA, ShipmentFilters{Status: StatusDelivered, Search: a[2].TrackingNumber, Page: 1, PageSize: 20})
+		got, total, err := repo.List(ctx, shopA, ShipmentFilters{Statuses: []string{StatusDelivered}, Search: a[2].TrackingNumber, Page: 1, PageSize: 20})
 		require.NoError(t, err)
 		assert.Equal(t, 0, total, "a[2] is EXCEPTION, not DELIVERED")
 		assert.Empty(t, got)
 
-		got, total, err = repo.List(ctx, shopA, ShipmentFilters{Status: StatusException, Search: a[2].TrackingNumber, Page: 1, PageSize: 20})
+		got, total, err = repo.List(ctx, shopA, ShipmentFilters{Statuses: []string{StatusException}, Search: a[2].TrackingNumber, Page: 1, PageSize: 20})
 		require.NoError(t, err)
 		assert.Equal(t, 1, total)
 		assert.Len(t, got, 1)
@@ -240,7 +255,7 @@ func TestShipmentRepository_List_Integration(t *testing.T) {
 	})
 
 	t.Run("the total counts the filtered set, not everything", func(t *testing.T) {
-		_, total, err := repo.List(ctx, shopA, ShipmentFilters{Status: StatusInTransit, Page: 1, PageSize: 1})
+		_, total, err := repo.List(ctx, shopA, ShipmentFilters{Statuses: []string{StatusInTransit}, Page: 1, PageSize: 1})
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, total)

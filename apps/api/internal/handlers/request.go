@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -91,4 +92,16 @@ func readInt(qs url.Values, key string, defaultValue int, v *validators.Validato
 		return defaultValue
 	}
 	return i
+}
+
+// readCSV reads a comma-separated list such as status=IN_TRANSIT,EXCEPTION, dropping blanks and repeats.
+func readCSV(qs url.Values, key string) []string {
+	var out []string
+	for _, part := range strings.Split(qs.Get(key), ",") {
+		part = strings.TrimSpace(part)
+		if part != "" && !slices.Contains(out, part) {
+			out = append(out, part)
+		}
+	}
+	return out
 }

@@ -1,7 +1,12 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateShipmentRequest, ShipmentResponse } from '../models/shipment';
+import {
+  CreateShipmentRequest,
+  ShipmentListQuery,
+  ShipmentListResponse,
+  ShipmentResponse,
+} from '../models/shipment';
 
 @Injectable({ providedIn: 'root' })
 export class ShipmentsApi {
@@ -10,5 +15,19 @@ export class ShipmentsApi {
 
   create(body: CreateShipmentRequest): Observable<ShipmentResponse> {
     return this.http.post<ShipmentResponse>(this.base, body);
+  }
+
+  // Unset filters are left out of the URL: the API treats a missing parameter as "any".
+  list(query: ShipmentListQuery): Observable<ShipmentListResponse> {
+    let params = new HttpParams()
+      .set('page', query.page)
+      .set('page_size', query.pageSize);
+    if (query.statuses.length > 0) {
+      params = params.set('status', query.statuses.join(','));
+    }
+    if (query.search) {
+      params = params.set('search', query.search);
+    }
+    return this.http.get<ShipmentListResponse>(this.base, { params });
   }
 }

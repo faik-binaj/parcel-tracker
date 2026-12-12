@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { Login } from './features/login/login';
-import { ShipmentList } from './features/shipments/shipment-list';
+import { ShipmentList } from './features/shipments/shipment-list/shipment-list';
 import { authGuard } from './core/auth/auth-guard';
 
 export const appRoutes: Route[] = [

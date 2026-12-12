@@ -214,11 +214,35 @@ func TestListShipments_PassesFiltersToTheStore(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Len(t, store.ListCalls, 1)
 	assert.Equal(t, repositories.ShipmentFilters{
-		Status:   repositories.StatusException,
+		Statuses: []string{repositories.StatusException},
 		Search:   "PT-10",
 		Page:     3,
 		PageSize: 50,
 	}, store.ListCalls[0].Filters)
+}
+
+func TestListShipments_SeveralStatuses(t *testing.T) {
+	tests := []struct {
+		name  string
+		query string
+		want  []string
+	}{
+		{"two statuses", "status=IN_TRANSIT,EXCEPTION", []string{"IN_TRANSIT", "EXCEPTION"}},
+		{"spaces around the values", "status=IN_TRANSIT%20,%20EXCEPTION", []string{"IN_TRANSIT", "EXCEPTION"}},
+		{"repeats and empty parts are dropped", "status=DELIVERED,,DELIVERED,", []string{"DELIVERED"}},
+		{"empty value means any status", "status=", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, store := newTestHandlersWithShipments()
+
+			rec := get(t, h, testsupport.ShopAKey, "/api/shipments?"+tt.query)
+
+			require.Equal(t, http.StatusOK, rec.Code)
+			require.Len(t, store.ListCalls, 1)
+			assert.Equal(t, tt.want, store.ListCalls[0].Filters.Statuses)
+		})
+	}
 }
 
 // A client cannot list another shop's shipments by naming it: the parameter has no effect.
@@ -258,6 +282,7 @@ func TestListShipments_ValidationErrors(t *testing.T) {
 	}{
 		{"unknown status", "status=LOST", "status", "must be a valid shipment status"},
 		{"lowercase status", "status=delivered", "status", "must be a valid shipment status"},
+		{"one unknown status among valid ones", "status=DELIVERED,LOST", "status", "must be a valid shipment status"},
 		{"page zero", "page=0", "page", "must be greater than zero"},
 		{"negative page", "page=-1", "page", "must be greater than zero"},
 		{"page not a number", "page=two", "page", "must be an integer value"},

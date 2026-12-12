@@ -29,7 +29,9 @@ const (
 )
 
 func ValidateShipmentFilters(v *Validator, f repositories.ShipmentFilters) {
-	v.Check(f.Status == "" || PermittedValue(f.Status, repositories.ValidStatuses...), "status", "must be a valid shipment status")
+	for _, status := range f.Statuses {
+		v.Check(PermittedValue(status, repositories.ValidStatuses...), "status", "must be a valid shipment status")
+	}
 	v.Check(len(f.Search) <= maxSearchBytes, "search", "must not exceed 50 bytes")
 
 	v.Check(f.Page > 0, "page", "must be greater than zero")

@@ -108,7 +108,7 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 const shipmentListWhere = `
 	WHERE user_id = $1
-	  AND ($2 = '' OR status = $2)
+	  AND (cardinality($2::text[]) = 0 OR status = ANY($2::text[]))
 	  AND ($3 = '' OR tracking_number ILIKE '%' || $3 || '%')`
 
 // List counts separately from the page query, so a page past the end still reports the real total.
@@ -117,11 +117,16 @@ func (m ShipmentRepository) List(ctx context.Context, userID string, f ShipmentF
 	defer cancel()
 
 	search := likeEscaper.Replace(f.Search)
+	// A nil slice is sent as NULL, which would match no row; an empty array means "any status".
+	statuses := f.Statuses
+	if statuses == nil {
+		statuses = []string{}
+	}
 
 	var total int
 	err := m.DB.QueryRow(ctx,
 		`SELECT count(*) FROM shipments`+shipmentListWhere,
-		userID, f.Status, search,
+		userID, statuses, search,
 	).Scan(&total)
 	if err != nil {
 		return nil, 0, err
@@ -134,7 +139,7 @@ func (m ShipmentRepository) List(ctx context.Context, userID string, f ShipmentF
 		 FROM shipments`+shipmentListWhere+`
 		 ORDER BY created_at DESC, id DESC
 		 LIMIT $4 OFFSET $5`,
-		userID, f.Status, search, f.limit(), f.offset())
+		userID, statuses, search, f.limit(), f.offset())
 	if err != nil {
 		return nil, 0, err
 	}

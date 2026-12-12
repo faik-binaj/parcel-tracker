@@ -1,0 +1,91 @@
+:host {
+  display: block;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  // Fixed columns: the table must not reflow when placeholder rows are replaced by data.
+  table-layout: fixed;
+  font-size: 14px;
+}
+
+th:nth-child(1) {
+  width: 16%;
+}
+th:nth-child(2) {
+  width: 36%;
+}
+th:nth-child(3) {
+  width: 20%;
+}
+th:nth-child(4) {
+  width: 14%;
+}
+th:nth-child(5) {
+  width: 14%;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: middle;
+}
+
+thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: var(--color-page);
+  border-bottom: 1px solid var(--color-border);
+}
+
+tbody tr {
+  height: 60px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+tbody tr:not(.placeholder):hover {
+  background: #fafafb;
+}
+
+.tracking {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-primary);
+}
+
+.primary,
+.secondary {
+  display: block;
+}
+
+.primary {
+  font-weight: 500;
+}
+
+.secondary {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -26,3 +26,25 @@ export interface CreateShipmentRequest {
   address: string;
   weight_kg: number;
 }
+
+// Paging facts from the API; every field is always present, even for an empty list.
+export interface Metadata {
+  current_page: number;
+  page_size: number;
+  first_page: number;
+  last_page: number;
+  total_records: number;
+}
+
+export interface ShipmentListResponse {
+  shipments: Shipment[];
+  metadata: Metadata;
+}
+
+export interface ShipmentListQuery {
+  // Empty means any status.
+  statuses: ShipmentStatus[];
+  search: string;
+  page: number;
+  pageSize: number;
+}

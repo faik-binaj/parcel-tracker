@@ -64,4 +64,59 @@ describe('ShipmentsApi', () => {
     req.flush(response);
     expect(result).toEqual(response);
   });
+
+  describe('list', () => {
+    const empty = {
+      shipments: [],
+      metadata: {
+        current_page: 1,
+        page_size: 20,
+        first_page: 1,
+        last_page: 1,
+        total_records: 0,
+      },
+    };
+    const listRequest = () =>
+      httpMock.expectOne(
+        (r) => r.method === 'GET' && r.url === '/api/shipments',
+      );
+
+    it('sends only the paging parameters when no filter is set', () => {
+      api.list({ statuses: [], search: '', page: 1, pageSize: 20 }).subscribe();
+
+      const req = listRequest();
+      expect(req.request.params.keys().sort()).toEqual(['page', 'page_size']);
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('page_size')).toBe('20');
+      req.flush(empty);
+    });
+
+    it('sends the search and the statuses, comma-separated', () => {
+      api
+        .list({
+          statuses: ['IN_TRANSIT', 'EXCEPTION'],
+          search: 'PT-10',
+          page: 3,
+          pageSize: 20,
+        })
+        .subscribe();
+
+      const req = listRequest();
+      expect(req.request.params.get('status')).toBe('IN_TRANSIT,EXCEPTION');
+      expect(req.request.params.get('search')).toBe('PT-10');
+      expect(req.request.params.get('page')).toBe('3');
+      req.flush(empty);
+    });
+
+    it('returns the shipments and metadata as the API sent them', () => {
+      let result: unknown;
+
+      api
+        .list({ statuses: [], search: '', page: 1, pageSize: 20 })
+        .subscribe((r) => (result = r));
+      listRequest().flush(empty);
+
+      expect(result).toEqual(empty);
+    });
+  });
 });

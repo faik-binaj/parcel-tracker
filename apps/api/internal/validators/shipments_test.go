@@ -102,8 +102,10 @@ func TestValidateShipmentFilters(t *testing.T) {
 		want   string
 	}{
 		{"defaults", func(f *repositories.ShipmentFilters) {}, "", ""},
-		{"every status is accepted", func(f *repositories.ShipmentFilters) { f.Status = repositories.StatusOutForDelivery }, "", ""},
-		{"unknown status", func(f *repositories.ShipmentFilters) { f.Status = "LOST" }, "status", "must be a valid shipment status"},
+		{"every status is accepted", func(f *repositories.ShipmentFilters) { f.Statuses = []string{repositories.StatusOutForDelivery} }, "", ""},
+		{"several statuses", func(f *repositories.ShipmentFilters) { f.Statuses = repositories.ValidStatuses }, "", ""},
+		{"unknown status", func(f *repositories.ShipmentFilters) { f.Statuses = []string{"LOST"} }, "status", "must be a valid shipment status"},
+		{"one unknown among valid ones", func(f *repositories.ShipmentFilters) { f.Statuses = []string{repositories.StatusCreated, "LOST"} }, "status", "must be a valid shipment status"},
 		{"search at the limit", func(f *repositories.ShipmentFilters) { f.Search = strings.Repeat("9", 50) }, "", ""},
 		{"search over the limit", func(f *repositories.ShipmentFilters) { f.Search = strings.Repeat("9", 51) }, "search", "must not exceed 50 bytes"},
 		{"page zero", func(f *repositories.ShipmentFilters) { f.Page = 0 }, "page", "must be greater than zero"},
