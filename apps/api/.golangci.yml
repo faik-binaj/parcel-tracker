@@ -1,0 +1,47 @@
+# Only the linters named here run, so a golangci-lint upgrade cannot start failing the build by itself.
+version: '2'
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - unconvert
+    - misspell
+    - goconst
+    - exhaustive
+  settings:
+    goconst:
+      min-len: 3
+      min-occurrences: 3
+    exhaustive:
+      default-signifies-exhaustive: true
+    errcheck:
+      # A failed write to the terminal has no useful handling; checking each one would only add noise.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+  exclusions:
+    rules:
+      # Tests repeat literals on purpose and ignore errors that cannot matter there.
+      - path: _test\.go
+        linters:
+          - errcheck
+          - goconst
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  # Show every finding; the defaults hide repeats, which makes a clean run look closer than it is.
+  max-issues-per-linter: 0
+  max-same-issues: 0

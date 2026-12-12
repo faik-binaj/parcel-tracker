@@ -154,7 +154,8 @@ func send(client *http.Client, endpoint, secret string, s step) (int, string, er
 	if err != nil {
 		return 0, "", err
 	}
-	defer resp.Body.Close()
+	// The answer has been read by then; a failed close changes nothing we could act on.
+	defer func() { _ = resp.Body.Close() }()
 
 	return resp.StatusCode, summarize(resp.Body), nil
 }

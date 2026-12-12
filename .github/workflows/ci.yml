@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs only read the code; no token they hold can write to the repository.
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: 'API: lint + test'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      # A real PostgreSQL, so the repository tests run here too and are not skipped.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: parcel
+          POSTGRES_PASSWORD: parcel
+          POSTGRES_DB: parcel_tracker
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U parcel -d parcel_tracker"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - name: Format
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt on the files above"; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          working-directory: apps/api
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgres://parcel:parcel@localhost:5432/parcel_tracker?sslmode=disable
+        # -race because the webhook tests send the same event from many goroutines at once.
+        run: go test -race -count=1 ./...
+
+  web:
+    name: 'Web: lint + test + build'
+    runs-on: ubuntu-latest
+    env:
+      NX_NO_CLOUD: 'true'
+      NX_DAEMON: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npx nx lint web
+      - name: Test
+        run: npx nx test web
+      - name: Build
+        run: npx nx build web
+
+  docker:
+    name: 'Docker: build images'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Proves "docker compose up" still builds; the README promises it works with one command.
+      - run: docker compose build
