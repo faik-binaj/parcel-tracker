@@ -1,0 +1,87 @@
+<div class="login">
+  <ui-card class="login__card">
+    <div class="brand">
+      <span class="brand__logo">
+        <lucide-icon name="package" [size]="16"></lucide-icon>
+      </span>
+      <span class="brand__name">Parcel Tracker</span>
+    </div>
+
+    @if (expired()) {
+      <div class="banner">
+        <lucide-icon name="info" [size]="16"></lucide-icon>
+        <span>Your session expired. Sign in again to continue.</span>
+      </div>
+    }
+
+    <h1 class="title">Sign in to your shop</h1>
+    <p class="subtitle">Pick a shop to continue, or enter its API key.</p>
+
+    <p class="label">Shops</p>
+    <div class="shops">
+      @for (preset of presets; track preset.id) {
+        <button
+          type="button"
+          class="shop"
+          [class.shop--loading]="loadingPresetId() === preset.id"
+          [disabled]="loading()"
+          (click)="loginWithPreset(preset)"
+        >
+          <span class="shop__icon">
+            <lucide-icon name="store" [size]="16"></lucide-icon>
+          </span>
+          <span class="shop__text">
+            <span class="shop__name">{{ preset.label }}</span>
+            <span class="shop__id">
+              @if (loadingPresetId() === preset.id) {
+                Signing in…
+              } @else {
+                {{ preset.id }}
+              }
+            </span>
+          </span>
+          @if (loadingPresetId() === preset.id) {
+            <ui-spinner class="shop__spinner" [size]="16" />
+          } @else {
+            <lucide-icon name="chevron-right" [size]="16" class="shop__chevron"></lucide-icon>
+          }
+        </button>
+      }
+    </div>
+
+    <div class="divider"><span>or use an API key</span></div>
+
+    <form (submit)="$event.preventDefault(); submitKey()">
+      <label class="label" for="apiKey">API key</label>
+      <ui-password-input
+        inputId="apiKey"
+        placeholder="Paste your API key"
+        [value]="apiKey()"
+        (valueChange)="apiKey.set($event)"
+        [invalid]="error() === 'invalid'"
+      />
+
+      @if (error() === 'invalid') {
+        <p class="error">
+          <lucide-icon name="circle-x" [size]="14" />
+          <span>Invalid API key. Check it and try again.</span>
+        </p>
+      } @else if (error() === 'generic') {
+        <p class="error">
+          <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+          <span>Something went wrong. Please try again.</span>
+        </p>
+      } @else {
+        <p class="hint">Your key decides which shop you sign in to.</p>
+      }
+
+      <ui-button type="submit" [block]="true" class="login__submit" [loading]="loading()">
+        @if (loading()) {
+          Checking key…
+        } @else {
+          Continue
+        }
+      </ui-button>
+    </form>
+  </ui-card>
+</div>

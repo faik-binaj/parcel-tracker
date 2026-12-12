@@ -53,6 +53,9 @@
       },
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
+      "options": {
+        "proxyConfig": "apps/web/proxy.conf.json"
+      },
       "configurations": {
         "production": {
           "buildTarget": "web:build:production"
@@ -70,6 +73,7 @@
       "dependsOn": ["build"],
       "executor": "@nx/web:file-server",
       "options": {
+        "proxyConfig": "apps/web/proxy.conf.json",
         "buildTarget": "web:build",
         "port": 4200,
         "staticFilePath": "dist/apps/web/browser",

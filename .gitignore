@@ -5,6 +5,9 @@ dist
 tmp
 out-tsc
 
+# Go build output
+/apps/api/api
+
 # dependencies
 node_modules
 
@@ -45,3 +48,5 @@ Thumbs.db
 .claude/settings.local.json
 
 .angular
+
+.nx/polygraph

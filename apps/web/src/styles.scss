@@ -1,1 +1,90 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global design tokens + minimal reset.
+   Component styles are scoped per-component; only shared tokens live here. */
+
+:root {
+  /* Surfaces */
+  --color-page: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+
+  /* Text */
+  --color-text: #111827;
+  --color-text-muted: #6b7280;
+  --color-text-subtle: #9ca3af;
+
+  /* Brand / primary */
+  --color-primary: #2f52e0;
+  --color-primary-hover: #2843bd;
+  --color-on-primary: #ffffff;
+
+  /* Feedback */
+  --color-error: #dc2626;
+  --color-error-bg: #fef2f2;
+  --color-info: #2563eb;
+  --color-info-bg: #eef2ff;
+
+  /* Status colors (shipment statuses) */
+  --status-created: #6b7280;
+  --status-picked-up: #7c3aed;
+  --status-in-transit: #2563eb;
+  --status-out-for-delivery: #0d9488;
+  --status-delivered: #16a34a;
+  --status-exception: #d97706;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* Lucide renders an <svg>; as an inline element its line-height box makes it
+   taller than the icon. inline-flex collapses it to the SVG's real size. */
+lucide-icon {
+  display: inline-flex;
+  vertical-align: middle;
+}

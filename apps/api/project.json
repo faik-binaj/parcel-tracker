@@ -14,13 +14,13 @@
       "cache": true,
       "outputs": ["{workspaceRoot}/dist/apps/api"],
       "options": {
-        "command": "go build -o ../../dist/apps/api/server ./cmd/server",
+        "command": "go build -o ../../dist/apps/api/api ./cmd/api",
         "cwd": "apps/api"
       }
     },
     "serve": {
       "executor": "nx:run-commands",
-      "options": { "command": "go run ./cmd/server", "cwd": "apps/api" }
+      "options": { "command": "go run ./cmd/api", "cwd": "apps/api" }
     },
     "test": {
       "executor": "nx:run-commands",

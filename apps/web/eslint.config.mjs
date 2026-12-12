@@ -20,7 +20,7 @@ const eslintConfig = [
         'error',
         {
           type: 'element',
-          prefix: 'app',
+          prefix: ['app', 'ui'],
           style: 'kebab-case',
         },
       ],
