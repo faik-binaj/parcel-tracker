@@ -31,7 +31,7 @@ type StepState = 'done' | 'current' | 'exception' | 'upcoming';
           "
         >
           <span class="dot">
-            <lucide-icon [name]="step.icon" [size]="14"></lucide-icon>
+            <lucide-icon [name]="step.icon" [size]="14" />
           </span>
           <span class="label">{{ step.label }}</span>
           @if (step.note) {

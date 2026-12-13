@@ -18,7 +18,7 @@ import { STATUS_META } from '../../../../core/models/shipment-status';
   imports: [LucideAngularModule],
   host: { '[attr.data-status]': 'status()' },
   template: `
-    <lucide-icon [name]="meta().icon" [size]="13"></lucide-icon>
+    <lucide-icon [name]="meta().icon" [size]="13" />
     {{ meta().label }}
   `,
   styles: [

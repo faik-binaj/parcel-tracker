@@ -20,7 +20,7 @@ import { Button } from '../../components/button/button';
     <div class="inner">
       <span class="brand">
         <span class="brand__logo">
-          <lucide-icon name="package" [size]="16"></lucide-icon>
+          <lucide-icon name="package" [size]="16" />
         </span>
         Parcel Tracker
       </span>
@@ -35,12 +35,12 @@ import { Button } from '../../components/button/button';
       </nav>
 
       <ui-button class="new" size="sm" (click)="newShipment.emit()">
-        <lucide-icon name="plus" [size]="16"></lucide-icon>
+        <lucide-icon name="plus" [size]="16" />
         New shipment
       </ui-button>
 
       <span class="who">
-        <lucide-icon name="store" [size]="16"></lucide-icon>
+        <lucide-icon name="store" [size]="16" />
         <span>
           <small>Signed in to</small>
           <strong>{{ shopLabel() }}</strong>
@@ -48,11 +48,11 @@ import { Button } from '../../components/button/button';
       </span>
 
       <button type="button" class="link" (click)="switchShop.emit()">
-        <lucide-icon name="arrow-left-right" [size]="14"></lucide-icon>
+        <lucide-icon name="arrow-left-right" [size]="14" />
         Switch shop
       </button>
       <button type="button" class="link" (click)="logout.emit()">
-        <lucide-icon name="log-out" [size]="14"></lucide-icon>
+        <lucide-icon name="log-out" [size]="14" />
         Log out
       </button>
     </div>

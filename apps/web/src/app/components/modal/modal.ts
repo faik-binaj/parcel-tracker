@@ -40,11 +40,11 @@ let nextId = 0;
           aria-label="Close"
           (click)="closed.emit()"
         >
-          <lucide-icon name="x" [size]="18"></lucide-icon>
+          <lucide-icon name="x" [size]="18" />
         </button>
       </header>
       <div class="body">
-        <ng-content></ng-content>
+        <ng-content />
       </div>
     </div>
   `,

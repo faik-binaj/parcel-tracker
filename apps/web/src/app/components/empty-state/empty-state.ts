@@ -12,11 +12,11 @@ import { LucideAngularModule } from 'lucide-angular';
   host: { '[class.error]': "tone() === 'error'" },
   template: `
     <span class="icon">
-      <lucide-icon [name]="icon()" [size]="20"></lucide-icon>
+      <lucide-icon [name]="icon()" [size]="20" />
     </span>
     <h2>{{ heading() }}</h2>
-    <p><ng-content></ng-content></p>
-    <div class="actions"><ng-content select="[actions]"></ng-content></div>
+    <p><ng-content /></p>
+    <div class="actions"><ng-content select="[actions]" /></div>
   `,
   styles: [
     `

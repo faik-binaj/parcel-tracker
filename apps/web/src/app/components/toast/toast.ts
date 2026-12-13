@@ -12,15 +12,15 @@ import { LucideAngularModule } from 'lucide-angular';
   // role=status so screen readers announce it without stealing focus.
   host: { role: 'status' },
   template: `
-    <lucide-icon name="circle-check" [size]="18" class="icon"></lucide-icon>
-    <span class="content"><ng-content></ng-content></span>
+    <lucide-icon name="circle-check" [size]="18" class="icon" />
+    <span class="content"><ng-content /></span>
     <button
       type="button"
       class="dismiss"
       aria-label="Dismiss"
       (click)="dismissed.emit()"
     >
-      <lucide-icon name="x" [size]="16"></lucide-icon>
+      <lucide-icon name="x" [size]="16" />
     </button>
   `,
   styles: [

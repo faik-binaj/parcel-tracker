@@ -27,7 +27,7 @@ import { Spinner } from '../spinner/spinner';
       @if (loading()) {
         <ui-spinner [size]="16" />
       }
-      <ng-content></ng-content>
+      <ng-content />
     </button>
   `,
   styles: [

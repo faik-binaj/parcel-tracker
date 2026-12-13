@@ -4,9 +4,8 @@ info:
   title: Parcel Tracker API
   version: 1.0.0
   description: >
-    Backend for the Parcel Tracker take-home. The spec is maintained incrementally
-    alongside the commit history: it currently documents authentication, health and
-    the shipment endpoints and the carrier webhook.
+    Backend for the Parcel Tracker take-home: the shop endpoints (authenticated with an API key),
+    the carrier webhook (authenticated with a signature), and the health and metrics endpoints.
 
 servers:
   - url: http://localhost:8080
@@ -310,6 +309,7 @@ components:
           example: evt_7f3a91
         trackingNumber:
           type: string
+          maxLength: 50
           example: PT-100234
         status:
           type: string

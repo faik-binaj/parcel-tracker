@@ -2,14 +2,14 @@
   <ui-card class="login__card">
     <div class="brand">
       <span class="brand__logo">
-        <lucide-icon name="package" [size]="16"></lucide-icon>
+        <lucide-icon name="package" [size]="16" />
       </span>
       <span class="brand__name">Parcel Tracker</span>
     </div>
 
     @if (expired()) {
       <div class="banner">
-        <lucide-icon name="info" [size]="16"></lucide-icon>
+        <lucide-icon name="info" [size]="16" />
         <span>Your session expired. Sign in again to continue.</span>
       </div>
     }
@@ -28,7 +28,7 @@
           (click)="loginWithPreset(preset)"
         >
           <span class="shop__icon">
-            <lucide-icon name="store" [size]="16"></lucide-icon>
+            <lucide-icon name="store" [size]="16" />
           </span>
           <span class="shop__text">
             <span class="shop__name">{{ preset.label }}</span>
@@ -43,7 +43,11 @@
           @if (loadingPresetId() === preset.id) {
             <ui-spinner class="shop__spinner" [size]="16" />
           } @else {
-            <lucide-icon name="chevron-right" [size]="16" class="shop__chevron"></lucide-icon>
+            <lucide-icon
+              name="chevron-right"
+              [size]="16"
+              class="shop__chevron"
+            />
           }
         </button>
       }
@@ -68,14 +72,19 @@
         </p>
       } @else if (error() === 'generic') {
         <p class="error">
-          <lucide-icon name="circle-x" [size]="14"></lucide-icon>
+          <lucide-icon name="circle-x" [size]="14" />
           <span>Something went wrong. Please try again.</span>
         </p>
       } @else {
         <p class="hint">Your key decides which shop you sign in to.</p>
       }
 
-      <ui-button type="submit" [block]="true" class="login__submit" [loading]="loading()">
+      <ui-button
+        type="submit"
+        [block]="true"
+        class="login__submit"
+        [loading]="loading()"
+      >
         @if (loading()) {
           Checking key…
         } @else {

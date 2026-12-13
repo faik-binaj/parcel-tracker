@@ -34,6 +34,7 @@ func (v *Validator) Check(ok bool, key, message string) {
 
 const msgNotText = "must not contain null characters or invalid UTF-8"
 
+// StorableText is false for what a PostgreSQL text column refuses: a null character or invalid UTF-8.
 func StorableText(s string) bool {
 	return utf8.ValidString(s) && !strings.ContainsRune(s, 0)
 }

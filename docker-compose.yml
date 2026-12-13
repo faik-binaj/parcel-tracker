@@ -46,6 +46,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    # Longer than the API's own 20-second shutdown window, so Docker never kills it while requests are finishing.
+    stop_grace_period: 25s
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       interval: 3s
@@ -63,7 +65,7 @@ services:
         condition: service_healthy
 
   # The carrier. Not started by "up"; run a scenario with:
-  #   docker compose run --rm simulator --tracking=PT-100000 --scenario=happy-path
+  #   docker compose run --rm simulator --tracking=PT-100005 --scenario=happy-path
   simulator:
     build: ./apps/api
     profiles: ["tools"]

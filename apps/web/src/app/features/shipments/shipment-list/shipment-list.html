@@ -5,77 +5,98 @@
       <p>Every parcel for {{ auth.shopLabel() }}, newest first.</p>
     </div>
     @if (store.view() !== 'error') {
-    <ui-live-indicator
-      [state]="store.live()"
-      [updatedAt]="store.updatedAt()"
-      [now]="now()"
-    />
+      <ui-live-indicator
+        [state]="store.live()"
+        [updatedAt]="store.updatedAt()"
+        [now]="now()"
+      />
     }
   </header>
 
   @if (store.view() !== 'empty') {
-  <app-shipment-filters
-    [search]="store.search()"
-    [statuses]="store.statuses()"
-    (searchChange)="store.setSearch($event)"
-    (statusesChange)="store.setStatuses($event)"
-  />
-  } @if ( store.hasFilters() && (store.view() === 'ready' || store.view() ===
-  'no-results') ) {
-  <p class="result-count" aria-live="polite">{{ resultCount() }}</p>
+    <app-shipment-filters
+      [search]="store.search()"
+      [statuses]="store.statuses()"
+      (searchChange)="store.setSearch($event)"
+      (statusesChange)="store.setStatuses($event)"
+    />
+  }
+  @if (
+    store.hasFilters() &&
+    (store.view() === 'ready' || store.view() === 'no-results')
+  ) {
+    <p class="result-count" aria-live="polite">{{ resultCount() }}</p>
   }
 
   <ui-card padding="none" class="results">
-    @switch (store.view()) { @case ('loading') {
-    <app-shipments-table loading />
-    } @case ('error') {
-    <ui-empty-state
-      tone="error"
-      icon="cloud-off"
-      heading="We couldn’t load your shipments"
-      role="alert"
-    >
-      @if (store.offline()) { The connection to the server failed. } @else {
-      Something went wrong on our side. } Your shipments are safe; try again in
-      a moment.
-      <ui-button actions variant="secondary" size="sm" (click)="store.load()">
-        <lucide-icon name="rotate-cw" [size]="14"></lucide-icon>
-        Retry
-      </ui-button>
-    </ui-empty-state>
-    } @case ('empty') {
-    <ui-empty-state icon="inbox" heading="No shipments yet">
-      Create your first shipment and follow it here, from pickup to delivery.
-      <ui-button actions size="sm" (click)="dialog.open()">
-        <lucide-icon name="plus" [size]="16"></lucide-icon>
-        Create your first shipment
-      </ui-button>
-    </ui-empty-state>
-    } @case ('no-results') {
-    <ui-empty-state icon="search-x" heading="No shipments match these filters">
-      {{ noResultsMessage() }}
-      <ui-button
-        actions
-        variant="secondary"
-        size="sm"
-        (click)="store.clearFilters()"
-      >
-        <lucide-icon name="x" [size]="14"></lucide-icon>
-        Clear filters
-      </ui-button>
-    </ui-empty-state>
-    } @default {
-    <app-shipments-table
-      [shipments]="store.shipments()"
-      [changedIds]="store.changedIds()"
-      [now]="now()"
-    />
-    <ui-pagination
-      [page]="store.page()"
-      [pageSize]="pageSize"
-      [total]="store.total()"
-      (pageChange)="store.goToPage($event)"
-    />
-    } }
+    @switch (store.view()) {
+      @case ('loading') {
+        <app-shipments-table loading />
+      }
+      @case ('error') {
+        <ui-empty-state
+          tone="error"
+          icon="cloud-off"
+          heading="We couldn’t load your shipments"
+          role="alert"
+        >
+          @if (store.offline()) {
+            The connection to the server failed.
+          } @else {
+            Something went wrong on our side.
+          }
+          Your shipments are safe; try again in a moment.
+          <ui-button
+            actions
+            variant="secondary"
+            size="sm"
+            (click)="store.load()"
+          >
+            <lucide-icon name="rotate-cw" [size]="14" />
+            Retry
+          </ui-button>
+        </ui-empty-state>
+      }
+      @case ('empty') {
+        <ui-empty-state icon="inbox" heading="No shipments yet">
+          Create your first shipment and follow it here, from pickup to
+          delivery.
+          <ui-button actions size="sm" (click)="dialog.open()">
+            <lucide-icon name="plus" [size]="16" />
+            Create your first shipment
+          </ui-button>
+        </ui-empty-state>
+      }
+      @case ('no-results') {
+        <ui-empty-state
+          icon="search-x"
+          heading="No shipments match these filters"
+        >
+          {{ noResultsMessage() }}
+          <ui-button
+            actions
+            variant="secondary"
+            size="sm"
+            (click)="store.clearFilters()"
+          >
+            <lucide-icon name="x" [size]="14" />
+            Clear filters
+          </ui-button>
+        </ui-empty-state>
+      }
+      @default {
+        <app-shipments-table
+          [shipments]="store.shipments()"
+          [changedIds]="store.changedIds()"
+          [now]="now()"
+        />
+        <ui-pagination
+          [page]="store.page()"
+          [pageSize]="pageSize"
+          [total]="store.total()"
+          (pageChange)="store.goToPage($event)"
+        />
+      }
+    }
   </ui-card>
 </main>

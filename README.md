@@ -102,14 +102,14 @@ TEST_DATABASE_URL='postgres://localhost:5432/parcel_tracker?sslmode=disable' npx
 npx nx test web
 ```
 
-Linters: `npx nx lint web` (ESLint) and `npx nx lint api` (`golangci-lint` v2, configured in `apps/api/.golangci.yml`). The Go linter must be built with the module's Go version or newer; CI pins v2.16.0.
+Formatting and linters: `npx prettier --check apps/web` (Prettier), `npx nx lint web` (ESLint) and `npx nx lint api` (`golangci-lint` v2, configured in `apps/api/.golangci.yml`). The Go linter must be built with the module's Go version or newer; CI pins v2.16.0.
 
 Every push and pull request runs all of this in GitHub Actions (`.github/workflows/ci.yml`), in three parallel jobs:
 
 | Job | What it runs |
 |---|---|
 | API | `gofmt` check, `go vet`, `golangci-lint`, and `go test -race` against a real PostgreSQL |
-| Web | ESLint, the unit tests, and a production build |
+| Web | Prettier check, ESLint, the unit tests, and a production build |
 | Docker | `docker compose build` |
 
 The backend tests cover what the brief asks for by name: the status rules, the signature check, duplicates (including twenty copies arriving at once), out-of-order events, and the unknown tracking number.

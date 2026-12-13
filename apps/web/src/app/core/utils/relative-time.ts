@@ -7,6 +7,11 @@ function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
+// Calendar days from `then` to `now`: 23:59 last night is one day ago, as a person would count it.
+export function calendarDaysBetween(then: Date, now: Date): number {
+  return Math.round((startOfDay(now) - startOfDay(then)) / DAY);
+}
+
 // "32 min ago", "5 h ago", "Yesterday", "3 d ago". Days are calendar days, as a person would count them.
 export function relativeTime(
   value: string | Date,
@@ -24,7 +29,7 @@ export function relativeTime(
   if (minutes < 60) {
     return `${minutes} min ago`;
   }
-  const days = Math.round((startOfDay(now) - startOfDay(then)) / DAY);
+  const days = calendarDaysBetween(then, now);
   if (days === 0) {
     return `${Math.floor(minutes / 60)} h ago`;
   }

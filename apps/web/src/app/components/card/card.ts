@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     class: 'ui-card',
     '[class.ui-card--flush]': "padding() === 'none'",
   },
-  template: `<ng-content></ng-content>`,
+  template: `<ng-content />`,
   styles: [
     `
       :host {

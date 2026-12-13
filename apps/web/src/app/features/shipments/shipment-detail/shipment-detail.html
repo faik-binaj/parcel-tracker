@@ -1,7 +1,7 @@
 <main class="page">
   <div class="topline">
     <a routerLink="/shipments" class="back">
-      <lucide-icon name="arrow-left" [size]="14"></lucide-icon>
+      <lucide-icon name="arrow-left" [size]="14" />
       Shipments
     </a>
     @if (store.view() === 'loading' || store.view() === 'ready') {
@@ -44,7 +44,7 @@
           We couldn’t find this shipment in {{ auth.shopLabel() }}. Check the
           link, or switch shop if it belongs to another one.
           <a actions routerLink="/shipments" class="back-button">
-            <lucide-icon name="arrow-left" [size]="14"></lucide-icon>
+            <lucide-icon name="arrow-left" [size]="14" />
             Back to shipments
           </a>
         </ui-empty-state>
@@ -70,7 +70,7 @@
             size="sm"
             (click)="store.retry()"
           >
-            <lucide-icon name="rotate-cw" [size]="14"></lucide-icon>
+            <lucide-icon name="rotate-cw" [size]="14" />
             Retry
           </ui-button>
         </ui-empty-state>
@@ -95,7 +95,7 @@
                   <lucide-icon
                     [name]="copied() ? 'check' : 'copy'"
                     [size]="14"
-                  ></lucide-icon>
+                  />
                 </button>
               </h1>
             </div>

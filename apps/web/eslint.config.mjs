@@ -27,9 +27,12 @@ const eslintConfig = [
     },
   },
   {
+    // Also covers the inline templates in .ts files, which the Angular processor lints as HTML.
     files: ['**/*.html'],
-    // Override or add rules here
-    rules: {},
+    rules: {
+      // <ui-spinner /> not <ui-spinner></ui-spinner>: an empty component has nothing to close around.
+      '@angular-eslint/template/prefer-self-closing-tags': 'error',
+    },
   },
 ];
 

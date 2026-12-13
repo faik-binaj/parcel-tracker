@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
 import { ShipmentDetail, ShipmentStatus } from '../../core/models/shipment';
+import { calendarDaysBetween } from '../../core/utils/relative-time';
 
 // One line of the tracking history as shown on screen.
 export interface HistoryEntry {
@@ -68,10 +69,6 @@ export function reachedStep(
   return 'CREATED';
 }
 
-function startOfDay(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
 // "Since 13:12 today · München": when and where the shipment got its current status.
 export function statusSince(
   shipment: ShipmentDetail,
@@ -82,7 +79,7 @@ export function statusSince(
     return 'Waiting for the carrier to pick it up';
   }
   const at = new Date(shipment.status_occurred_at);
-  const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
+  const days = calendarDaysBetween(at, now);
   const day =
     days === 0
       ? 'today'

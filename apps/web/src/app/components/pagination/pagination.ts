@@ -26,7 +26,7 @@ import { LucideAngularModule } from 'lucide-angular';
       [disabled]="page() <= 1"
       (click)="pageChange.emit(page() - 1)"
     >
-      <lucide-icon name="chevron-left" [size]="16"></lucide-icon>
+      <lucide-icon name="chevron-left" [size]="16" />
     </button>
     <button
       type="button"
@@ -34,7 +34,7 @@ import { LucideAngularModule } from 'lucide-angular';
       [disabled]="page() >= lastPage()"
       (click)="pageChange.emit(page() + 1)"
     >
-      <lucide-icon name="chevron-right" [size]="16"></lucide-icon>
+      <lucide-icon name="chevron-right" [size]="16" />
     </button>
   `,
   styles: [

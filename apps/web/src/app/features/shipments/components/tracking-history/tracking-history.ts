@@ -31,7 +31,7 @@ import { HistoryEntry } from '../../shipment-history';
           [class.new]="entry.isNew"
         >
           <span class="dot">
-            <lucide-icon [name]="entry.icon" [size]="12"></lucide-icon>
+            <lucide-icon [name]="entry.icon" [size]="12" />
           </span>
           <div class="body">
             <div class="what">
@@ -43,7 +43,7 @@ import { HistoryEntry } from '../../shipment-history';
               </span>
               @if (entry.location) {
                 <span class="location">
-                  <lucide-icon name="map-pin" [size]="12"></lucide-icon>
+                  <lucide-icon name="map-pin" [size]="12" />
                   {{ entry.location }}
                 </span>
               }

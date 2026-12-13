@@ -25,16 +25,16 @@ func ValidateShipment(v *Validator, s *repositories.Shipment) {
 }
 
 const (
-	maxPage        = 1_000_000
-	maxPageSize    = 100
-	maxSearchBytes = 50
+	maxPage                = 1_000_000
+	maxPageSize            = 100
+	maxTrackingNumberBytes = 50
 )
 
 func ValidateShipmentFilters(v *Validator, f repositories.ShipmentFilters) {
 	for _, status := range f.Statuses {
 		v.Check(PermittedValue(status, repositories.ValidStatuses...), "status", "must be a valid shipment status")
 	}
-	v.Check(len(f.Search) <= maxSearchBytes, "search", "must not exceed 50 bytes")
+	v.Check(len(f.Search) <= maxTrackingNumberBytes, "search", "must not exceed 50 bytes")
 	v.Check(StorableText(f.Search), "search", msgNotText)
 
 	v.Check(f.Page > 0, "page", "must be greater than zero")
@@ -57,7 +57,7 @@ func ValidateCarrierEvent(v *Validator, e repositories.CarrierEvent) {
 	v.Check(StorableText(e.EventID), "eventId", msgNotText)
 
 	v.Check(e.TrackingNumber != "", "trackingNumber", "must be provided")
-	v.Check(len(e.TrackingNumber) <= maxSearchBytes, "trackingNumber", "must not exceed 50 bytes")
+	v.Check(len(e.TrackingNumber) <= maxTrackingNumberBytes, "trackingNumber", "must not exceed 50 bytes")
 	v.Check(StorableText(e.TrackingNumber), "trackingNumber", msgNotText)
 
 	v.Check(e.Status != "", "status", "must be provided")

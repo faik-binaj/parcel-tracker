@@ -10,7 +10,7 @@ import { LucideAngularModule } from 'lucide-angular';
   template: `
     <main class="page">
       <span class="icon" aria-hidden="true">
-        <lucide-icon name="compass" [size]="24"></lucide-icon>
+        <lucide-icon name="compass" [size]="24" />
       </span>
       <p class="code">Error 404</p>
       <h1>Page not found</h1>
@@ -19,7 +19,7 @@ import { LucideAngularModule } from 'lucide-angular';
         left them.
       </p>
       <a routerLink="/shipments" class="action">
-        <lucide-icon name="arrow-left" [size]="16"></lucide-icon>
+        <lucide-icon name="arrow-left" [size]="16" />
         Go to shipments
       </a>
     </main>

@@ -35,7 +35,7 @@ import { LucideAngularModule } from 'lucide-angular';
         [attr.aria-label]="visible() ? 'Hide value' : 'Show value'"
         [attr.aria-pressed]="visible()"
       >
-        <lucide-icon [name]="visible() ? 'eye-off' : 'eye'" [size]="18"></lucide-icon>
+        <lucide-icon [name]="visible() ? 'eye-off' : 'eye'" [size]="18" />
       </button>
     </div>
   `,
@@ -54,7 +54,9 @@ import { LucideAngularModule } from 'lucide-angular';
         border: 1px solid var(--color-border-strong);
         border-radius: var(--radius);
         outline: none;
-        transition: border-color 0.15s, box-shadow 0.15s;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
       }
       .pw__input::placeholder {
         color: var(--color-text-subtle);

@@ -18,7 +18,7 @@ import { LucideAngularModule } from 'lucide-angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideAngularModule],
   template: `
-    <lucide-icon name="search" [size]="16" class="icon"></lucide-icon>
+    <lucide-icon name="search" [size]="16" class="icon" />
     <input
       type="search"
       autocomplete="off"
@@ -36,7 +36,7 @@ import { LucideAngularModule } from 'lucide-angular';
         aria-label="Clear search"
         (click)="clear()"
       >
-        <lucide-icon name="x" [size]="14"></lucide-icon>
+        <lucide-icon name="x" [size]="14" />
       </button>
     }
   `,

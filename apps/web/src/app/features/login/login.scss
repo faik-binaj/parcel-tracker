@@ -79,7 +79,9 @@
   border-radius: var(--radius);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .shop:hover:not(:disabled) {
