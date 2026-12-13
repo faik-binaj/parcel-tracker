@@ -1,6 +1,10 @@
 package validators
 
-import "slices"
+import (
+	"slices"
+	"strings"
+	"unicode/utf8"
+)
 
 // Validator keys errors by JSON field so the frontend can show each one next to its input.
 type Validator struct {
@@ -26,6 +30,12 @@ func (v *Validator) Check(ok bool, key, message string) {
 	if !ok {
 		v.AddError(key, message)
 	}
+}
+
+const msgNotText = "must not contain null characters or invalid UTF-8"
+
+func StorableText(s string) bool {
+	return utf8.ValidString(s) && !strings.ContainsRune(s, 0)
 }
 
 func PermittedValue[T comparable](value T, permitted ...T) bool {

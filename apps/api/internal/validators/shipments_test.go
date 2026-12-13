@@ -33,10 +33,17 @@ func TestValidateShipment_Boundaries(t *testing.T) {
 	}{
 		{"recipient at the limit", func(s *repositories.Shipment) { s.RecipientName = strings.Repeat("a", 200) }, "", ""},
 		{"recipient over the limit", func(s *repositories.Shipment) { s.RecipientName = strings.Repeat("a", 201) }, "recipient_name", "must not exceed 200 bytes"},
+		{"null character in recipient", func(s *repositories.Shipment) { s.RecipientName = "Lena\x00Hoffmann" }, "recipient_name", "must not contain null characters or invalid UTF-8"},
+		{"invalid UTF-8 in recipient", func(s *repositories.Shipment) { s.RecipientName = "Lena\xff" }, "recipient_name", "must not contain null characters or invalid UTF-8"},
 		{"empty recipient", func(s *repositories.Shipment) { s.RecipientName = "" }, "recipient_name", "must be provided"},
 
 		{"address at the limit", func(s *repositories.Shipment) { s.Address = strings.Repeat("a", 500) }, "", ""},
 		{"address over the limit", func(s *repositories.Shipment) { s.Address = strings.Repeat("a", 501) }, "address", "must not exceed 500 bytes"},
+		{"null character in address", func(s *repositories.Shipment) { s.Address = "Somewhere\x001" }, "address", "must not contain null characters or invalid UTF-8"},
+		{"invalid UTF-8 in address", func(s *repositories.Shipment) { s.Address = "Somewhere\xff" }, "address", "must not contain null characters or invalid UTF-8"},
+		{"non-ASCII text is fine", func(s *repositories.Shipment) {
+			s.RecipientName, s.Address = "Zoë Müller 🙂", "Rruga e Kavajës 77\nTiranë"
+		}, "", ""},
 		{"empty address", func(s *repositories.Shipment) { s.Address = "" }, "address", "must be provided"},
 
 		{"lightest allowed weight", func(s *repositories.Shipment) { s.WeightKg = 0.01 }, "", ""},
@@ -86,6 +93,13 @@ func TestValidator(t *testing.T) {
 		assert.Equal(t, map[string]string{"b": "appears"}, v.Errors)
 	})
 
+	t.Run("StorableText", func(t *testing.T) {
+		assert.True(t, StorableText(""))
+		assert.True(t, StorableText("Tiranë\n🙂"))
+		assert.False(t, StorableText("a\x00b"))
+		assert.False(t, StorableText("a\xffb"))
+	})
+
 	t.Run("PermittedValue", func(t *testing.T) {
 		assert.True(t, PermittedValue("CREATED", repositories.ValidStatuses...))
 		assert.False(t, PermittedValue("LOST", repositories.ValidStatuses...))
@@ -108,6 +122,8 @@ func TestValidateShipmentFilters(t *testing.T) {
 		{"one unknown among valid ones", func(f *repositories.ShipmentFilters) { f.Statuses = []string{repositories.StatusCreated, "LOST"} }, "status", "must be a valid shipment status"},
 		{"search at the limit", func(f *repositories.ShipmentFilters) { f.Search = strings.Repeat("9", 50) }, "", ""},
 		{"search over the limit", func(f *repositories.ShipmentFilters) { f.Search = strings.Repeat("9", 51) }, "search", "must not exceed 50 bytes"},
+		{"null character in search", func(f *repositories.ShipmentFilters) { f.Search = "PT\x00" }, "search", "must not contain null characters or invalid UTF-8"},
+		{"invalid UTF-8 in search", func(f *repositories.ShipmentFilters) { f.Search = "PT\xff" }, "search", "must not contain null characters or invalid UTF-8"},
 		{"page zero", func(f *repositories.ShipmentFilters) { f.Page = 0 }, "page", "must be greater than zero"},
 		{"largest page", func(f *repositories.ShipmentFilters) { f.Page = 1_000_000 }, "", ""},
 		{"page over the limit", func(f *repositories.ShipmentFilters) { f.Page = 1_000_001 }, "page", "must be a maximum of 1 million"},
@@ -178,6 +194,10 @@ func TestValidateCarrierEvent(t *testing.T) {
 		{"unknown status", func(e *repositories.CarrierEvent) { e.Status = "LOST" }, "status"},
 		{"CREATED belongs to the API", func(e *repositories.CarrierEvent) { e.Status = repositories.StatusCreated }, "status"},
 		{"location over 200 bytes", func(e *repositories.CarrierEvent) { e.Location = strings.Repeat("x", 201) }, "location"},
+		{"null character in event id", func(e *repositories.CarrierEvent) { e.EventID = "evt\x001" }, "eventId"},
+		{"null character in tracking number", func(e *repositories.CarrierEvent) { e.TrackingNumber = "PT-\x00" }, "trackingNumber"},
+		{"null character in location", func(e *repositories.CarrierEvent) { e.Location = "Tirana\x00Hub" }, "location"},
+		{"invalid UTF-8 in location", func(e *repositories.CarrierEvent) { e.Location = "Tirana\xff" }, "location"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

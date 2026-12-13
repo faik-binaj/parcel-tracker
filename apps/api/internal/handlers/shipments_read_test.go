@@ -290,6 +290,8 @@ func TestListShipments_ValidationErrors(t *testing.T) {
 		{"page size zero", "page_size=0", "page_size", "must be greater than zero"},
 		{"page size too large", "page_size=101", "page_size", "must be a maximum of 100"},
 		{"page size not a number", "page_size=all", "page_size", "must be an integer value"},
+		{"null character in search", "search=PT%00", "search", "must not contain null characters or invalid UTF-8"},
+		{"invalid UTF-8 in search", "search=PT%ff", "search", "must not contain null characters or invalid UTF-8"},
 		{"search too long", "search=" + strings.Repeat("9", 51), "search", "must not exceed 50 bytes"},
 	}
 	for _, tt := range tests {

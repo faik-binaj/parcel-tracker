@@ -132,6 +132,9 @@ func TestCreateShipment_ValidationErrors(t *testing.T) {
 		{"blank recipient", `{"recipient_name":"   ","address":"Somewhere 1","weight_kg":1}`, "recipient_name", "must be provided"},
 		{"missing address", `{"recipient_name":"Lena","weight_kg":1}`, "address", "must be provided"},
 		{"blank address", `{"recipient_name":"Lena","address":"\t \n","weight_kg":1}`, "address", "must be provided"},
+		// PostgreSQL cannot store a NUL in text; unchecked, these were a 500.
+		{"null character in recipient", `{"recipient_name":"Le\u0000na","address":"Somewhere 1","weight_kg":1}`, "recipient_name", "must not contain null characters or invalid UTF-8"},
+		{"null character in address", `{"recipient_name":"Lena","address":"Some\u0000where 1","weight_kg":1}`, "address", "must not contain null characters or invalid UTF-8"},
 		{"missing weight", `{"recipient_name":"Lena","address":"Somewhere 1"}`, "weight_kg", "must be greater than zero"},
 		{"zero weight", `{"recipient_name":"Lena","address":"Somewhere 1","weight_kg":0}`, "weight_kg", "must be greater than zero"},
 		{"negative weight", `{"recipient_name":"Lena","address":"Somewhere 1","weight_kg":-2}`, "weight_kg", "must be greater than zero"},

@@ -165,6 +165,10 @@ func TestReceiveCarrierEvent_ValidationErrors(t *testing.T) {
 		{"missing occurredAt", `{"eventId":"e","trackingNumber":"PT-1","status":"IN_TRANSIT"}`, "occurredAt", "must be provided"},
 		{"occurredAt without a time zone", `{"eventId":"e","trackingNumber":"PT-1","status":"IN_TRANSIT","occurredAt":"2026-12-12T10:15:00"}`, "occurredAt", "must be an RFC 3339 timestamp, for example 2026-12-12T10:15:00Z"},
 		{"occurredAt not a date", `{"eventId":"e","trackingNumber":"PT-1","status":"IN_TRANSIT","occurredAt":"yesterday"}`, "occurredAt", "must be an RFC 3339 timestamp, for example 2026-12-12T10:15:00Z"},
+		// A 500 would have the carrier resend these for ever; PostgreSQL cannot store a NUL in text.
+		{"null character in eventId", `{"eventId":"e\u0000","trackingNumber":"PT-1","status":"IN_TRANSIT","occurredAt":"2026-12-12T10:15:00Z"}`, "eventId", "must not contain null characters or invalid UTF-8"},
+		{"null character in trackingNumber", `{"eventId":"e","trackingNumber":"PT-\u00001","status":"IN_TRANSIT","occurredAt":"2026-12-12T10:15:00Z"}`, "trackingNumber", "must not contain null characters or invalid UTF-8"},
+		{"null character in location", `{"eventId":"e","trackingNumber":"PT-1","status":"IN_TRANSIT","occurredAt":"2026-12-12T10:15:00Z","location":"Tirana\u0000Hub"}`, "location", "must not contain null characters or invalid UTF-8"},
 		{"location too long", `{"eventId":"e","trackingNumber":"PT-1","status":"IN_TRANSIT","occurredAt":"2026-12-12T10:15:00Z","location":"` + strings.Repeat("x", 201) + `"}`, "location", "must not exceed 200 bytes"},
 	}
 	for _, tt := range tests {
