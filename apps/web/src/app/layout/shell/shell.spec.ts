@@ -8,7 +8,7 @@ import {
 import { AuthService } from '../../core/auth/auth';
 import { CreateShipmentDialog } from '../../features/shipments/create-shipment-dialog';
 import { provideTestIcons, shipment } from '../../testing/shipments';
-import { Shell } from './shell';
+import { CONFIRMATION_MS, Shell } from './shell';
 
 describe('Shell', () => {
   let fixture: ComponentFixture<Shell>;
@@ -26,6 +26,8 @@ describe('Shell', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTestIcons(),
+        // 0 keeps the confirmation on screen, so these tests never race its timer.
+        { provide: CONFIRMATION_MS, useValue: 0 },
       ],
     });
     TestBed.inject(AuthService).login('key_shop_a_dev', {
@@ -184,5 +186,68 @@ describe('Shell', () => {
 
       expect(dialog.created()).toBeNull();
     });
+  });
+});
+
+describe('Shell: how long the confirmation stays', () => {
+  let fixture: ComponentFixture<Shell>;
+  let dialog: CreateShipmentDialog;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [Shell],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTestIcons(),
+      ],
+    });
+    dialog = TestBed.inject(CreateShipmentDialog);
+    dialog.reset();
+    fixture = TestBed.createComponent(Shell);
+    // Fake timers stall whenStable() in zoneless tests, so changes are flushed by hand here.
+    fixture.detectChanges();
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  const toast = () => fixture.nativeElement.querySelector('ui-toast');
+
+  it('goes away by itself after half a second', () => {
+    dialog.confirm(shipment(999, { tracking_number: 'PT-100234' }));
+    fixture.detectChanges();
+    expect(toast()?.textContent).toContain('PT-100234');
+
+    jest.advanceTimersByTime(499);
+    fixture.detectChanges();
+    expect(toast()).not.toBeNull();
+
+    jest.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(toast()).toBeNull();
+    expect(dialog.created()).toBeNull();
+  });
+
+  it('a second confirmation gets its own full time', () => {
+    dialog.confirm(shipment(1, { tracking_number: 'PT-100001' }));
+    fixture.detectChanges();
+    jest.advanceTimersByTime(400);
+
+    // Opening the form removes the first confirmation; creating again shows a new one.
+    dialog.open();
+    fixture.detectChanges();
+    dialog.confirm(shipment(2, { tracking_number: 'PT-100002' }));
+    fixture.detectChanges();
+
+    jest.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(toast()?.textContent).toContain('PT-100002');
+
+    jest.advanceTimersByTime(100);
+    fixture.detectChanges();
+    expect(toast()).toBeNull();
   });
 });

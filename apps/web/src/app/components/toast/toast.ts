@@ -1,9 +1,15 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  input,
+  output,
+} from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 
 /**
- * Confirmation bar pinned to the bottom of the screen, dismissed by the user.
- * Usage: <ui-toast (dismissed)="toast.set(null)">Saved</ui-toast>
+ * Confirmation bar pinned to the bottom of the screen. It goes away by itself after `autoDismissMs`, or when the user dismisses it.
+ * Usage: <ui-toast [autoDismissMs]="4000" (dismissed)="toast.set(null)">Saved</ui-toast>
  */
 @Component({
   selector: 'ui-toast',
@@ -62,5 +68,18 @@ import { LucideAngularModule } from 'lucide-angular';
   ],
 })
 export class Toast {
+  readonly autoDismissMs = input(0);
+
   readonly dismissed = output<void>();
+
+  constructor() {
+    effect((onCleanup) => {
+      const ms = this.autoDismissMs();
+      if (ms <= 0) {
+        return;
+      }
+      const timer = setTimeout(() => this.dismissed.emit(), ms);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
 }

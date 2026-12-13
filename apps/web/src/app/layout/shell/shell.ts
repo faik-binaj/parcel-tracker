@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  InjectionToken,
   effect,
   inject,
   signal,
@@ -13,6 +14,11 @@ import { Shipment } from '../../core/models/shipment';
 import { CreateShipmentDialog } from '../../features/shipments/create-shipment-dialog';
 import { CreateShipmentModal } from '../../features/shipments/create-shipment-modal/create-shipment-modal';
 import { TopBar } from '../top-bar/top-bar';
+
+export const CONFIRMATION_MS = new InjectionToken<number>('CONFIRMATION_MS', {
+  providedIn: 'root',
+  factory: () => 500,
+});
 
 /**
  * Frame around every signed-in page: the top bar, the page itself, and the new-shipment form with its confirmation.
@@ -40,7 +46,10 @@ import { TopBar } from '../top-bar/top-bar';
     }
 
     @if (dialog.created(); as shipment) {
-      <ui-toast (dismissed)="dialog.dismissConfirmation()">
+      <ui-toast
+        [autoDismissMs]="confirmationMs"
+        (dismissed)="dialog.dismissConfirmation()"
+      >
         Shipment created · tracking number
         <strong class="tracking">{{ shipment.tracking_number }}</strong>
         <button type="button" class="copy" (click)="copyTrackingNumber()">
@@ -72,6 +81,7 @@ export class Shell {
   protected readonly dialog = inject(CreateShipmentDialog);
   private readonly router = inject(Router);
 
+  protected readonly confirmationMs = inject(CONFIRMATION_MS);
   protected readonly copied = signal(false);
 
   constructor() {
