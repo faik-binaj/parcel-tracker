@@ -59,11 +59,11 @@ type ShipmentRepository struct {
 }
 
 // Insert reads weight_kg back because the column rounds to grams and the response must show what was stored.
-func (m ShipmentRepository) Insert(ctx context.Context, userID string, s *Shipment) error {
+func (r ShipmentRepository) Insert(ctx context.Context, userID string, s *Shipment) error {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 
-	tx, err := m.DB.Begin(ctx)
+	tx, err := r.DB.Begin(ctx)
 	if err != nil {
 		return err
 	}
@@ -92,12 +92,12 @@ func (m ShipmentRepository) Insert(ctx context.Context, userID string, s *Shipme
 }
 
 // Get filters by owner in SQL, so another shop's id matches no row and looks exactly like a missing one.
-func (m ShipmentRepository) Get(ctx context.Context, userID, id string) (*ShipmentDetail, error) {
+func (r ShipmentRepository) Get(ctx context.Context, userID, id string) (*ShipmentDetail, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 
 	d := ShipmentDetail{Events: []*Event{}}
-	err := m.DB.QueryRow(ctx,
+	err := r.DB.QueryRow(ctx,
 		`SELECT id, tracking_number, recipient_name, address, weight_kg,
 		        status, status_occurred_at, created_at
 		 FROM shipments
@@ -113,7 +113,7 @@ func (m ShipmentRepository) Get(ctx context.Context, userID, id string) (*Shipme
 
 	// The creation leads whatever the clocks say: a carrier event timed just before it is clock skew, not history.
 	// received_at breaks ties so two events with the same occurred_at keep a stable order.
-	rows, err := m.DB.Query(ctx,
+	rows, err := r.DB.Query(ctx,
 		`SELECT id, event_id, status, location, occurred_at, received_at
 		 FROM events
 		 WHERE shipment_id = $1
@@ -145,7 +145,7 @@ const shipmentListWhere = `
 	  AND ($3 = '' OR tracking_number ILIKE '%' || $3 || '%')`
 
 // List counts separately from the page query, so a page past the end still reports the real total.
-func (m ShipmentRepository) List(ctx context.Context, userID string, f ShipmentFilters) ([]*Shipment, int, error) {
+func (r ShipmentRepository) List(ctx context.Context, userID string, f ShipmentFilters) ([]*Shipment, int, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 
@@ -157,7 +157,7 @@ func (m ShipmentRepository) List(ctx context.Context, userID string, f ShipmentF
 	}
 
 	var total int
-	err := m.DB.QueryRow(ctx,
+	err := r.DB.QueryRow(ctx,
 		`SELECT count(*) FROM shipments`+shipmentListWhere,
 		userID, statuses, search,
 	).Scan(&total)
@@ -166,7 +166,7 @@ func (m ShipmentRepository) List(ctx context.Context, userID string, f ShipmentF
 	}
 
 	// id breaks ties so shipments created in the same instant do not swap places between pages.
-	rows, err := m.DB.Query(ctx,
+	rows, err := r.DB.Query(ctx,
 		`SELECT id, tracking_number, recipient_name, address, weight_kg,
 		        status, status_occurred_at, created_at
 		 FROM shipments`+shipmentListWhere+`

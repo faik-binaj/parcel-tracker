@@ -71,16 +71,27 @@ func TestEnvStr(t *testing.T) {
 }
 
 func TestConfigValidate(t *testing.T) {
+	t.Run("a database URL is required", func(t *testing.T) {
+		var cfg config
+		cfg.webhook.secret = "s3cret"
+
+		err := cfg.validate()
+
+		assert.ErrorContains(t, err, "DATABASE_URL")
+	})
+
 	t.Run("a webhook secret is required", func(t *testing.T) {
 		var cfg config
+		cfg.db.dsn = "postgres://user:pass@db:5432/parcels"
 
 		err := cfg.validate()
 
 		assert.ErrorContains(t, err, "WEBHOOK_SECRET")
 	})
 
-	t.Run("passes with a secret", func(t *testing.T) {
+	t.Run("passes with both", func(t *testing.T) {
 		var cfg config
+		cfg.db.dsn = "postgres://user:pass@db:5432/parcels"
 		cfg.webhook.secret = "s3cret"
 
 		assert.NoError(t, cfg.validate())

@@ -157,6 +157,18 @@ func TestDocs(t *testing.T) {
 		assert.Contains(t, rec.Body.String(), "/api/shipments/{id}:")
 	})
 
+	// A floating tag or a missing hash would let the CDN change the code this page runs.
+	t.Run("loads Swagger UI at an exact version with integrity hashes", func(t *testing.T) {
+		rec := do(t, h, http.MethodGet, "/docs", "")
+
+		page := rec.Body.String()
+		assert.Equal(t, 2, strings.Count(page, "https://unpkg.com/"), "one stylesheet and one script")
+		assert.Equal(t, 2, strings.Count(page, `integrity="sha384-`))
+		assert.Equal(t, 2, strings.Count(page, `crossorigin="anonymous"`))
+		assert.Regexp(t, `swagger-ui-dist@\d+\.\d+\.\d+/swagger-ui\.css`, page)
+		assert.Regexp(t, `swagger-ui-dist@\d+\.\d+\.\d+/swagger-ui-bundle\.js`, page)
+	})
+
 	t.Run("serves Swagger UI pointed at the local spec", func(t *testing.T) {
 		rec := do(t, h, http.MethodGet, "/docs", "")
 

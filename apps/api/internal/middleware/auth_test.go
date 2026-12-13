@@ -51,6 +51,28 @@ func TestAuthenticate_ValidKey_SetsUserInContext(t *testing.T) {
 	assert.Equal(t, "shop-b", got.Name)
 }
 
+// RFC 9110 makes the scheme case-insensitive, so a client sending "bearer" is correct and must get in.
+func TestAuthenticate_SchemeIsCaseInsensitive(t *testing.T) {
+	for _, scheme := range []string{"bearer", "BEARER", "bEaReR"} {
+		t.Run(scheme, func(t *testing.T) {
+			mw := New(testsupport.DiscardLogger(), testsupport.NewFakeUsers())
+			var got *repositories.User
+			handler := mw.Authenticate(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				got = ContextGetUser(r)
+			}))
+
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.Header.Set("Authorization", scheme+" "+testsupport.ShopAKey)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusOK, rec.Code)
+			require.NotNil(t, got)
+			assert.Equal(t, "shop-a", got.Name)
+		})
+	}
+}
+
 func TestAuthenticate_MalformedHeader_Returns401(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -59,7 +81,6 @@ func TestAuthenticate_MalformedHeader_Returns401(t *testing.T) {
 		{"wrong scheme", "Basic " + testsupport.ShopAKey},
 		{"scheme only", "Bearer"},
 		{"empty key", "Bearer "},
-		{"lowercase scheme", "bearer " + testsupport.ShopAKey},
 		{"key without scheme", testsupport.ShopAKey},
 	}
 	for _, tt := range tests {

@@ -12,9 +12,9 @@ type HealthRepository struct {
 }
 
 // Ping's deadline is shorter than the probe's own timeout, so a hung database is reported as down and not as a probe timeout.
-func (m HealthRepository) Ping(ctx context.Context) error {
+func (r HealthRepository) Ping(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 
-	return m.DB.Ping(ctx)
+	return r.DB.Ping(ctx)
 }

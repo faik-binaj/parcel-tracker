@@ -43,11 +43,12 @@ type EventRepository struct {
 }
 
 // Record stores the event and updates the shipment's status in one transaction, so neither can happen without the other.
-func (m EventRepository) Record(ctx context.Context, e CarrierEvent) (RecordResult, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+func (r EventRepository) Record(ctx context.Context, e CarrierEvent) (RecordResult, error) {
+	// Shorter than the 5 seconds the carrier waits, so it gets our 500 and not its own timeout.
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
-	tx, err := m.DB.Begin(ctx)
+	tx, err := r.DB.Begin(ctx)
 	if err != nil {
 		return "", fmt.Errorf("begin: %w", err)
 	}

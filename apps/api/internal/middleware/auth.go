@@ -20,7 +20,8 @@ func (m *Middleware) Authenticate(next http.Handler) http.Handler {
 			return
 		}
 		parts := strings.SplitN(header, " ", 2)
-		if len(parts) != 2 || parts[0] != "Bearer" || parts[1] == "" {
+		// EqualFold because RFC 9110 makes the scheme case-insensitive: "bearer" from a client is not an error.
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
 			m.response.InvalidAuthenticationToken(w, r)
 			return
 		}

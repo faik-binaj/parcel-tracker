@@ -27,7 +27,7 @@ type UserRepository struct {
 }
 
 // GetForAPIKey finds the user owning a plaintext key, matched by SHA-256 hash.
-func (m UserRepository) GetForAPIKey(ctx context.Context, key string) (*User, error) {
+func (r UserRepository) GetForAPIKey(ctx context.Context, key string) (*User, error) {
 	sum := sha256.Sum256([]byte(key))
 	hashHex := hex.EncodeToString(sum[:])
 
@@ -35,7 +35,7 @@ func (m UserRepository) GetForAPIKey(ctx context.Context, key string) (*User, er
 	defer cancel()
 
 	var u User
-	err := m.DB.QueryRow(ctx,
+	err := r.DB.QueryRow(ctx,
 		`SELECT id, name, created_at FROM users WHERE api_key_hash = $1`, hashHex,
 	).Scan(&u.ID, &u.Name, &u.CreatedAt)
 	if err != nil {

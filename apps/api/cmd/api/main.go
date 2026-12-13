@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/faikbinaj/parcel-tracker/api/internal/handlers"
@@ -73,11 +72,8 @@ func main() {
 		WebhookSecret: cfg.webhook.secret,
 	})
 
-	// wg tracks background goroutines so shutdown can wait for them.
-	var wg sync.WaitGroup
-
 	logger.Info("starting api", "env", cfg.env, "version", version)
-	if err := lifecycle.Serve(logger, cfg.port, h.Routes(), &wg); err != nil {
+	if err := lifecycle.Serve(logger, cfg.port, h.Routes()); err != nil {
 		logger.Error("server error", "err", err)
 		os.Exit(1)
 	}
@@ -110,6 +106,10 @@ func loadConfig() config {
 
 // validate fails at startup, not on the first webhook call, when a required setting is missing.
 func (cfg config) validate() error {
+	// Without this pgx falls back to libpq defaults and the failure is a confusing connection error.
+	if cfg.db.dsn == "" {
+		return errors.New("DATABASE_URL must be set: the API cannot run without its database")
+	}
 	if cfg.webhook.secret == "" {
 		return errors.New("WEBHOOK_SECRET must be set: without it carrier events cannot be verified")
 	}

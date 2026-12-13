@@ -9,15 +9,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"sync"
 	"syscall"
 	"time"
 )
 
 // Serve starts the HTTP server and blocks until a shutdown signal arrives. On
 // SIGINT/SIGTERM it stops accepting connections, lets in-flight requests finish
-// up to a deadline, waits for the background goroutines tracked by wg, then returns.
-func Serve(logger *slog.Logger, port int, handler http.Handler, wg *sync.WaitGroup) error {
+// up to a deadline, then returns.
+func Serve(logger *slog.Logger, port int, handler http.Handler) error {
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", port),
 		Handler:      handler,
@@ -40,15 +39,8 @@ func Serve(logger *slog.Logger, port int, handler http.Handler, wg *sync.WaitGro
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 
-		if err := srv.Shutdown(ctx); err != nil {
-			shutdownError <- err
-			return
-		}
-
-		// Wait for background goroutines before reporting clean shutdown.
-		logger.Info("completing background tasks", "addr", srv.Addr)
-		wg.Wait()
-		shutdownError <- nil
+		// Shutdown returns once every in-flight request has finished, or with an error when the deadline passes first.
+		shutdownError <- srv.Shutdown(ctx)
 	}()
 
 	logger.Info("starting server", "addr", srv.Addr)
