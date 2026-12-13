@@ -67,7 +67,7 @@ func main() {
 	// Dependencies are wired here once and injected, so no package holds globals.
 	repos := repositories.New(db)
 	mw := middleware.New(logger, repos.Users)
-	h := handlers.New(logger, mw, repos.Shipments, repos.Events, handlers.Config{
+	h := handlers.New(logger, mw, repos.Shipments, repos.Events, repos.Health, handlers.Config{
 		Env:           cfg.env,
 		Version:       version,
 		WebhookSecret: cfg.webhook.secret,

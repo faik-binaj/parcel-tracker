@@ -18,6 +18,7 @@ type Handlers struct {
 	middleware    *middleware.Middleware
 	shipments     repositories.ShipmentStore
 	events        repositories.EventStore
+	health        repositories.HealthStore
 	response      response.Writer
 }
 
@@ -29,7 +30,7 @@ type Config struct {
 	WebhookSecret string
 }
 
-func New(logger *slog.Logger, mw *middleware.Middleware, shipments repositories.ShipmentStore, events repositories.EventStore, cfg Config) *Handlers {
+func New(logger *slog.Logger, mw *middleware.Middleware, shipments repositories.ShipmentStore, events repositories.EventStore, health repositories.HealthStore, cfg Config) *Handlers {
 	return &Handlers{
 		env:           cfg.Env,
 		version:       cfg.Version,
@@ -38,6 +39,7 @@ func New(logger *slog.Logger, mw *middleware.Middleware, shipments repositories.
 		middleware:    mw,
 		shipments:     shipments,
 		events:        events,
+		health:        health,
 		response:      response.Writer{Logger: logger},
 	}
 }

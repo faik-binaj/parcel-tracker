@@ -28,11 +28,17 @@ type EventStore interface {
 	Record(ctx context.Context, e CarrierEvent) (RecordResult, error)
 }
 
+// HealthStore is an interface so the health check can be tested against a database that is down.
+type HealthStore interface {
+	Ping(ctx context.Context) error
+}
+
 // Repositories is the single DB access point, built once in main and injected.
 type Repositories struct {
 	Users     UserStore
 	Shipments ShipmentStore
 	Events    EventStore
+	Health    HealthStore
 }
 
 func New(db *pgxpool.Pool) Repositories {
@@ -40,5 +46,6 @@ func New(db *pgxpool.Pool) Repositories {
 		Users:     UserRepository{DB: db},
 		Shipments: ShipmentRepository{DB: db},
 		Events:    EventRepository{DB: db},
+		Health:    HealthRepository{DB: db},
 	}
 }

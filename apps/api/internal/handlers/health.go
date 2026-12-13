@@ -1,22 +1,29 @@
 package handlers
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/faikbinaj/parcel-tracker/api/internal/response"
 )
 
-// Healthcheck reports liveness, environment, and version for compose/CI probes.
+// Healthcheck pings the database because every shop route needs it: an API without it must not be given traffic.
 func (h *Handlers) Healthcheck(w http.ResponseWriter, r *http.Request) {
-	data := map[string]string{
-		"status":      "available",
+	status, code := "available", http.StatusOK
+	if err := h.health.Ping(r.Context()); err != nil {
+		// Logged, not returned: the endpoint is public and must not describe the database.
+		h.logger.Error("health check failed: database unreachable", "err", err)
+		status, code = "unavailable", http.StatusServiceUnavailable
+	}
+
+	// Same shape for both answers, so a probe can read "status" either way.
+	data := response.Envelope{
+		"status":      status,
 		"environment": h.env,
 		"version":     h.version,
 	}
-
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(data)
+	if err := h.response.JSON(w, code, data, nil); err != nil {
+		h.response.ServerError(w, r, err)
+	}
 }
 
 func (h *Handlers) Metrics(w http.ResponseWriter, r *http.Request) {

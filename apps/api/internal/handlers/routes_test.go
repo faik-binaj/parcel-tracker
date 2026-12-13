@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,7 +26,7 @@ func newTestHandlersWithShipments() (*Handlers, *testsupport.FakeShipments) {
 	logger := testsupport.DiscardLogger()
 	mw := middleware.New(logger, testsupport.NewFakeUsers())
 	shipments := &testsupport.FakeShipments{}
-	return New(logger, mw, shipments, &testsupport.FakeEvents{}, testConfig()), shipments
+	return New(logger, mw, shipments, &testsupport.FakeEvents{}, &testsupport.FakeHealth{}, testConfig()), shipments
 }
 
 func testConfig() Config {
@@ -36,7 +37,7 @@ func newTestHandlersWithEvents() (*Handlers, *testsupport.FakeEvents) {
 	logger := testsupport.DiscardLogger()
 	mw := middleware.New(logger, testsupport.NewFakeUsers())
 	events := &testsupport.FakeEvents{}
-	return New(logger, mw, &testsupport.FakeShipments{}, events, testConfig()), events
+	return New(logger, mw, &testsupport.FakeShipments{}, events, &testsupport.FakeHealth{}, testConfig()), events
 }
 
 // do sends a request through the full middleware chain and returns the recorded response.
@@ -66,6 +67,26 @@ func TestHealthcheck_IsPublic(t *testing.T) {
 	assert.Equal(t, "available", body["status"])
 	assert.Equal(t, "test", body["environment"])
 	assert.Equal(t, testVersion, body["version"])
+}
+
+// Without its database the API cannot serve a shop request, so probes must see it as down.
+func TestHealthcheck_DatabaseDown_Returns503(t *testing.T) {
+	logger := testsupport.DiscardLogger()
+	mw := middleware.New(logger, testsupport.NewFakeUsers())
+	health := &testsupport.FakeHealth{Err: errors.New("dial tcp 10.0.0.5:5432: connection refused")}
+	h := New(logger, mw, &testsupport.FakeShipments{}, &testsupport.FakeEvents{}, health, testConfig())
+
+	rec := do(t, h, http.MethodGet, "/healthz", "")
+
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	body := testsupport.DecodeJSON(t, rec)
+	assert.Equal(t, "unavailable", body["status"])
+	assert.Equal(t, "test", body["environment"])
+	assert.Equal(t, testVersion, body["version"])
+	// The endpoint is public, so the database's address and error must stay in the log.
+	assert.NotContains(t, rec.Body.String(), "10.0.0.5")
+	assert.NotContains(t, rec.Body.String(), "refused")
 }
 
 func TestShowCurrentUser(t *testing.T) {

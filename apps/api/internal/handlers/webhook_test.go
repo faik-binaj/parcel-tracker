@@ -108,7 +108,7 @@ func TestReceiveCarrierEvent_BadSignature_Returns401AndStoresNothing(t *testing.
 func TestReceiveCarrierEvent_NoSecretConfigured_RejectsEverything(t *testing.T) {
 	logger := testsupport.DiscardLogger()
 	events := &testsupport.FakeEvents{}
-	h := New(logger, middleware.New(logger, testsupport.NewFakeUsers()), &testsupport.FakeShipments{}, events,
+	h := New(logger, middleware.New(logger, testsupport.NewFakeUsers()), &testsupport.FakeShipments{}, events, &testsupport.FakeHealth{},
 		Config{Env: "test", Version: testVersion, WebhookSecret: ""})
 
 	rec := post(t, h, validEvent, signature.Sign("", []byte(validEvent)))

@@ -52,7 +52,7 @@ func newAPI(t *testing.T) (*httptest.Server, *memoryEvents) {
 	t.Helper()
 	logger := testsupport.DiscardLogger()
 	events := &memoryEvents{seen: map[string]bool{}, state: tracking.State{Status: repositories.StatusCreated}}
-	h := handlers.New(logger, middleware.New(logger, testsupport.NewFakeUsers()), &testsupport.FakeShipments{}, events,
+	h := handlers.New(logger, middleware.New(logger, testsupport.NewFakeUsers()), &testsupport.FakeShipments{}, events, &testsupport.FakeHealth{},
 		handlers.Config{Env: "test", Version: "test", WebhookSecret: testsupport.WebhookSecret})
 	srv := httptest.NewServer(h.Routes())
 	t.Cleanup(srv.Close)

@@ -20,8 +20,8 @@ func (h *Handlers) Routes() http.Handler {
 
 	mux.HandleFunc("POST /webhooks/carrier", h.ReceiveCarrierEvent)
 
-	// metrics → recover → log → authenticate → routes
-	return h.middleware.RecordMetrics(h.middleware.RecoverPanic(h.middleware.LogRequest(h.middleware.Authenticate(h.jsonErrors(mux)))))
+	// metrics → log → recover → authenticate → routes: the first two sit outside recover so a panic is still counted and logged as a 500.
+	return h.middleware.RecordMetrics(h.middleware.LogRequest(h.middleware.RecoverPanic(h.middleware.Authenticate(h.jsonErrors(mux)))))
 }
 
 // jsonErrors replaces the mux's plain-text 404 and 405 with the JSON shape every other error has.

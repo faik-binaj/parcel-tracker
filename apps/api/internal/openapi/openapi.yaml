@@ -30,8 +30,10 @@ paths:
   /healthz:
     get:
       tags: [System]
-      summary: Liveness / health probe
-      description: Reports service availability, environment and version. No authentication required.
+      summary: Health probe
+      description: >
+        Reports whether the service can do its work, which includes reaching the database, with the environment
+        and version. No authentication required.
       security: []
       responses:
         '200':
@@ -41,6 +43,15 @@ paths:
               schema: { $ref: '#/components/schemas/Health' }
               example:
                 status: available
+                environment: development
+                version: 1.0.0
+        '503':
+          description: The service is running but cannot reach the database.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example:
+                status: unavailable
                 environment: development
                 version: 1.0.0
 
@@ -343,7 +354,7 @@ components:
       type: object
       required: [status, environment, version]
       properties:
-        status: { type: string, example: available }
+        status: { type: string, enum: [available, unavailable], example: available }
         environment: { type: string, example: development }
         version: { type: string, example: 1.0.0 }
 

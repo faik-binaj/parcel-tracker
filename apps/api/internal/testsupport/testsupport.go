@@ -138,6 +138,13 @@ func (f *FakeShipments) Insert(_ context.Context, userID string, s *repositories
 // WebhookSecret is shared so tests sign with the same secret the test handlers verify with.
 const WebhookSecret = "test-webhook-secret"
 
+// FakeHealth lets a test take the database down by setting Err.
+type FakeHealth struct {
+	Err error
+}
+
+func (f *FakeHealth) Ping(context.Context) error { return f.Err }
+
 // FakeEvents records what the webhook stored; Result, NotFound and Err choose the outcome.
 type FakeEvents struct {
 	Recorded []repositories.CarrierEvent
