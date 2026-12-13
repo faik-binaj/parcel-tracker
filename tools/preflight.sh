@@ -21,9 +21,9 @@ check() {
 }
 
 echo "Preflight — required toolchain"
-check "node"          "install Node 20+ (https://nodejs.org)"          node --version
+check "node"          "install Node 26+ (https://nodejs.org)" node --version
 check "npm"           "ships with Node"                                 npm --version
-check "go"            "install Go 1.24+ (https://go.dev/dl)"            go version
+check "go"            "install Go 1.27+ (https://go.dev/dl)" go version
 check "golangci-lint" "brew install golangci-lint"                     golangci-lint --version
 check "docker"        "install Docker Desktop"                         docker --version
 check "docker compose" "comes with Docker Desktop"                     docker compose version

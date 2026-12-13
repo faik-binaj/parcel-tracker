@@ -40,7 +40,8 @@ func main() {
 		os.Exit(2)
 	}
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	// The brief's carrier waits at most 5 seconds for a reply, so the simulator does too.
+	client := &http.Client{Timeout: 5 * time.Second}
 	failed, err := run(opts, client, os.Stdout, newRunID(), time.Now(), time.Sleep)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "simulator:", err)
